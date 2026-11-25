@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.production)",
+      "Bash(cat .env)",
+      "Bash(type .env)",
+      "Bash(git push --force *)"
+    ],
+    "ask": [
+      "Bash(gcloud *)",
+      "Bash(git push *)",
+      "Bash(docker push *)"
+    ],
+    "allow": [
+      "Bash(uv sync)",
+      "Bash(uv run *)",
+      "Bash(docker compose *)",
+      "Bash(npm --prefix dashboard *)",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git add *)",
+      "Bash(git commit *)"
+    ]
+  }
+}

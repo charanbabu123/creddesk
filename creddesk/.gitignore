@@ -1,0 +1,26 @@
+# Secrets
+.env
+.env.local
+.env.production
+
+# Crawled and generated data (may contain third-party content)
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dashboard/dist/
+
+# Claude Code personal overrides
+.claude/settings.local.json
+
+# OS
+.DS_Store
+Thumbs.db
