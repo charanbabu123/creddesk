@@ -1,0 +1,75 @@
+# Synthetic Jira-style ticket histories (SPEC §7.3). Every number here is an ASSUMPTION used to
+# simulate support operations; everything generated from it is labeled simulated.
+version: 1
+simulated: true
+
+calendar:
+  provider: {timezone: America/New_York, start: "09:00", end: "17:00", workdays: [0, 1, 2, 3, 4]}
+  client: {timezone: America/New_York, start: "08:00", end: "18:00", workdays: [0, 1, 2, 3, 4]}
+
+created:
+  window_days: 120 # tickets are spread over the 120 days before the world's anchor date
+  business_hours_share: 0.7 # share of tickets created during business hours
+
+# SLA goals in business minutes (SPEC §4; illustrative). P0 uses calendar minutes.
+sla_goals:
+  first_response: {P0: 30, P1: 60, P2: 240, P3: 480}
+  resolution: {P0: 240, P1: 480, P2: 1440, P3: 2400}
+  calendar_minutes_for: [P0]
+
+# Triangular distributions [low, high, mode] in business minutes.
+first_response_minutes:
+  P0: [5, 40, 15]
+  P1: [5, 80, 25]
+  P2: [15, 320, 90]
+  P3: [30, 600, 200]
+auto_reply_minutes: [1, 4, 2] # CredDesk's own auto-reply, calendar minutes
+resolution_active_minutes:
+  P0: [60, 300, 120]
+  P1: [60, 600, 240]
+  P2: [120, 1800, 600]
+  P3: [120, 3000, 900]
+
+waiting_for_customer_probability: {auto: 0.85, draft: 0.45, escalate: 0.30}
+customer_reply_hours: [1, 72, 12] # calendar hours spent in Waiting for customer
+reopen_probability: {auto: 0.10, draft: 0.07, escalate: 0.06}
+second_reopen_probability: 0.15
+reopen_after_hours: [4, 96, 24]
+reopen_work_minutes: [30, 480, 120]
+handoff_probability: 0.15
+needs_triage_probability: 0.06 # starts in Needs triage before an agent moves it to a pod
+priority_change_probability: 0.05 # an agent changes the priority (human-set priority)
+p0_confirmed_probability: 0.7 # a person confirms a suggested P0 in JSM
+
+# Probability that an agent corrects the AI value of a field (the AI value was wrong).
+override_rates:
+  intent: 0.08
+  product_area: 0.06
+  persona: 0.05
+  component: 0.12
+  root_cause: 0.20
+  resolution_code: 0.15
+
+pods:
+  provider_support: Provider Support
+  client_operations: Client Operations
+  integrations: Integrations & Engineering
+  escalations: Escalations
+  needs_triage: Needs triage
+agents:
+  Provider Support: [Avery Lin, Blake Ortiz, Casey Ward]
+  Client Operations: [Devon Price, Emery Shaw]
+  Integrations & Engineering: [Finley Ross]
+  Escalations: [Gray Morgan, Harper Quinn]
+
+# The simulated metrics must land in these ranges (checked by a test).
+expected_ranges:
+  reopen_rate: [0.05, 0.12]
+  first_response_attainment: [0.85, 0.98]
+  resolution_attainment: [0.80, 0.97]
+  median_turnaround_business_hours: [4, 30]
+  escalation_rate: [0.08, 0.20]
+  override_rate:
+    intent: [0.05, 0.11]
+    component: [0.08, 0.16]
+    root_cause: [0.15, 0.26]
