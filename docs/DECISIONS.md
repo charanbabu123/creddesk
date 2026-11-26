@@ -162,3 +162,45 @@ declined). A single shared daily budget (a full eval would trip the kill switch 
 **Consequences.** The model comparison covers the two gateway models plus the TF-IDF baseline. If both
 judges score a kappa below 0.6, the rubric is tightened and more replies are labeled. The schedule
 depends on the gateway owner's answer.
+
+---
+
+## ADR-006 — Phase 0 foundation choices (2026-11-26)
+
+**Context.** Phase 0 built the infrastructure every later phase relies on: storage, the job queue,
+the single LLM path and tracing. Several choices go beyond SPEC §6/§22/§30 or were forced by what
+the docs and the capability probe found.
+
+**Decision.**
+- **Additive columns** beyond §6: `jobs.created_at/updated_at/finished_at/locked_by/max_attempts`,
+  `llm_calls.budget_key/status/error_kind`, `run_spans.status`.
+- **Shared concurrency cap through Postgres advisory locks**: `BIFROST_MAX_CONCURRENCY` slots taken
+  with `pg_try_advisory_lock`, behind an in-process semaphore, so the API and every worker together
+  stay within the cap; a crashed process frees its slot when its session closes.
+- **The budget ledger is `llm_calls`**: usage = `SUM(tokens_in + tokens_out)` per `budget_key`
+  (`daily:<UTC date>` or `batch:<job id>`), safe across processes; pre-check = chars ÷ 3.5 +
+  `max_tokens`; one Slack alert per key, deduped through the `actions` table. Where a response
+  carries reasoning text, output is charged as max(reported, text estimate), because the gateway
+  omits qwen3's reasoning from usage under `response_format`.
+- **No-hostname check by allowlist**: every URL host and IPv4 literal in tracked files must be on
+  `config/allowed_hosts.yaml` (works in CI without secrets), plus an exact gateway-host match locally.
+  Model names are sent bare when the gateway resolves them, so operator provider prefixes stay out
+  of committed files.
+- **Langfuse export is hand-built OTLP/HTTP JSON** (`/api/public/otel/v1/traces`): the legacy batch
+  ingestion API was sunset on Langfuse Cloud on 2026-11-16. Still no SDK wrapper (ADR-004).
+- **Sync stack**: SQLAlchemy 2 sync sessions with psycopg 3; FastAPI handlers that touch the DB are
+  sync.
+- **openai SDK 3.x runs on httpx2**, which respx doesn't patch: provider tests inject an
+  `httpx2.Client` with `MockTransport`; respx stays for the httpx-based Slack and Langfuse clients.
+- **Gateway extra params** (`chat_template_kwargs`) are sent with `x-bf-passthrough-extra-params:
+  true`; resolved model and upstream latency come from `x-bifrost-*` response headers.
+
+**Alternatives considered.** A Redis or in-process-only semaphore (no cross-process cap, or another
+service to run); a separate budget table (duplicates `llm_calls`); a hostname check that needs the
+gateway URL in CI (would put a secret in GitHub); the Langfuse Python SDK (could record the base
+URL, ADR-004); pinning openai 1.x to keep respx (an old SDK for a test convenience).
+
+**Consequences.** Budgets and concurrency hold across API and workers without new services.
+Budget pre-checks under-estimate qwen3 calls because it ignores `max_tokens`; the ledger still
+records real usage, and the owner has been asked about forwarding the cap. The capability probe
+must be re-run when the gateway changes; its results drive structured, tool and thinking modes.

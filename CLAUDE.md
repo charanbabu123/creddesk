@@ -143,3 +143,7 @@ No Makefiles and no bash-only scripts. Use Python entry points.
 <!-- Add one line per mistake that future sessions must avoid. -->
 - `creddesk/` must be the git root and Claude Code's working folder; otherwise `.claude/settings.json`
   (including the `.env` read-deny) is not applied.
+- In PowerShell, `git commit -F -` doesn't read a here-string from stdin; write the message to a file
+  and use `git commit -F <file>`.
+- Test data with hosts or IPs must use allowlisted placeholders (`*.example.test`) or be built at
+  runtime, or the repo-wide no-hostname scan flags the test file itself.
