@@ -1,0 +1,26 @@
+# Local stack. Phase 0 runs Postgres only; migrate/api/worker/tunnel arrive in Phase 7 (SPEC §26).
+services:
+  postgres:
+    # pgvector on Postgres 16 (Debian bookworm). Pinned tag:
+    # https://hub.docker.com/r/pgvector/pgvector/tags
+    image: pgvector/pgvector:0.8.7-pg16
+    environment:
+      POSTGRES_USER: creddesk
+      POSTGRES_PASSWORD: creddesk
+      POSTGRES_DB: creddesk
+    # Loopback only, on IPv4 and IPv6: Windows resolves "localhost" to ::1 first, and an unbound
+    # ::1 makes every connect wait for a timeout before falling back to 127.0.0.1.
+    ports:
+      - "127.0.0.1:5432:5432"
+      - "[::1]:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U creddesk -d creddesk"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  pgdata:

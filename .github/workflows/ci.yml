@@ -1,0 +1,67 @@
+# CI only (ADR-003): deterministic checks. Never calls the LLM gateway and holds no gateway secrets.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      # https://docs.github.com/en/actions/tutorials/use-containerized-services/create-postgresql-service-containers
+      postgres:
+        image: pgvector/pgvector:0.8.7-pg16
+        env:
+          POSTGRES_USER: creddesk
+          POSTGRES_PASSWORD: creddesk
+          POSTGRES_DB: creddesk
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U creddesk -d creddesk"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://creddesk:creddesk@localhost:5432/creddesk
+      CREDDESK_REQUIRE_DB: "1"
+      EMBEDDINGS_PROVIDER: fake
+    steps:
+      - uses: actions/checkout@v7
+
+      # Since v8, setup-uv publishes exact tags only: https://github.com/astral-sh/setup-uv
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+
+      # https://docs.astral.sh/uv/concepts/projects/sync/ (--locked fails on a stale uv.lock)
+      - name: Install
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Format
+        run: uv run ruff format --check .
+
+      - name: Types
+        run: uv run mypy app
+
+      - name: Migrate
+        run: uv run alembic upgrade head
+
+      - name: Tests
+        run: uv run pytest -q
+
+      - name: No-hostname check
+        run: uv run python -m app.checks.no_hostname

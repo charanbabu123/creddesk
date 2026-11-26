@@ -1,0 +1,29 @@
+# Hostnames and IP literals allowed in committed files (app/checks/no_hostname.py).
+# Only public documentation sites, package registries, placeholders and loopback belong here.
+# Never add the LLM gateway's host.
+exact:
+  - localhost
+  - 127.0.0.1
+  - 0.0.0.0
+  - "::1"
+suffixes:
+  # documentation cited in code comments
+  - github.com
+  - docs.getbifrost.ai
+  - docs.vllm.ai
+  - langfuse.com
+  - docs.slack.dev
+  - hub.docker.com
+  - docs.astral.sh
+  - openai.com
+  # package registries (lockfiles)
+  - pypi.org
+  - files.pythonhosted.org
+  # placeholders (RFC 2606 / RFC 6761)
+  - example.com
+  - example.org
+  - example.net
+  - example
+  - test
+  - invalid
+  - localhost

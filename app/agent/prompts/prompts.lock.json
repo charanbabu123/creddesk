@@ -1,0 +1,46 @@
+{
+  "llm.json_actions": {
+    "version": 1,
+    "sha256": "94a31c280bbb37c05db2c7932f35bdc70605f6f9961501ce27faa8c2ef074176"
+  },
+  "llm.repair": {
+    "version": 1,
+    "sha256": "24d9b9421727e5b4a124f9457893d92536e4ab5152fd4634345adc441c787b06"
+  },
+  "llm.schema_instructions": {
+    "version": 1,
+    "sha256": "019ce2c3d47089ea8222887b2fd2996651c9d2a6180926529a47a178a278b32d"
+  },
+  "probe.basic": {
+    "version": 1,
+    "sha256": "e2eaab77f0e6cbf67612a89dcea953e987e67129d7f29957ffce99bc4fba3946"
+  },
+  "probe.bench": {
+    "version": 1,
+    "sha256": "9bf0f97a117309d85586a2c423fb1dedf814dabd5ca8a20414da698524aaf2c6"
+  },
+  "probe.logprobs": {
+    "version": 1,
+    "sha256": "e12ff39a2f63acfa0c198f2fca85e48fe28837bee1b529e04637a830958d03ce"
+  },
+  "probe.seed": {
+    "version": 1,
+    "sha256": "7a4ec5a7052d881b2556b8d0a2c21239f3eb8ebc6c23638a2df71fd8d8032c67"
+  },
+  "probe.structured": {
+    "version": 1,
+    "sha256": "ca3004dae44534bdb7f62cec690f5894fc6d9c29a5921499d29b64468544d569"
+  },
+  "probe.thinking": {
+    "version": 1,
+    "sha256": "6deb8e7dd22d791066429628fd9d226b1f5ed60b46b9d91fb1b8e4f5f37239b3"
+  },
+  "probe.tools": {
+    "version": 1,
+    "sha256": "ed2a836307a2507fd931650cf06988155fb2df6752a722dd86f117719d2c71b7"
+  },
+  "smoke.extract": {
+    "version": 1,
+    "sha256": "badf855b1a9c9c4fe26eaadf20fb0ab93a899832119d6cc90fd91d76b1b2731e"
+  }
+}
