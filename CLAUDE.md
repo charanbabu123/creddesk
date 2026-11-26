@@ -80,7 +80,7 @@ tests/
   `uv run python -m app.smoke --base-url http://localhost:8000`
 - `uv run python -m app.integrations.llm.probe`
 - `uv run uvicorn app.main:app --reload` · `uv run python -m app.queue.worker`
-- `uv run pytest -q` · `uv run ruff check . --fix` · `uv run ruff format .` · `uv run mypy app`
+- `uv run pytest -q` · `uv run ruff check . --fix` · `uv run ruff format .` · `uv run mypy`
 - `uv run python -m evals.run --suite fast` (or `--suite full`) · `uv run python -m evals.tco`
 - `uv run python -m app.replay --split dev --limit 50`
 - `uv run python -m app.analytics.sync` · `uv run python -m app.intel.run --dry-run`
@@ -129,7 +129,7 @@ No Makefiles and no bash-only scripts. Use Python entry points.
 20. Langfuse receives only live and demo runs; eval and replay traces stay in Postgres.
 
 ## Conventions
-- Type hints everywhere; mypy strict for `app/`. Every integration has an interface plus a fake.
+- Type hints everywhere; mypy strict for `app/`, `seeds/`, `discovery/` and `evals/`. Every integration has an interface plus a fake.
 - Unit tests never touch the network (respx for HTTP). Config via pydantic-settings and `config/*.yaml`.
 - JSON logs with `ticket_key` and `trace_id`. Small commits with conventional messages.
 - Changing a prompt or `config/schema.yaml` bumps its version and requires a fast eval run.

@@ -7,7 +7,7 @@ Run these steps in order. If a step fails, still run the remaining independent s
 
 1. `uv run ruff check .`
 2. `uv run ruff format --check .`
-3. `uv run mypy app`
+3. `uv run mypy` (app, seeds, discovery, evals; see pyproject.toml)
 4. `uv run pytest -q`
 5. Only if files under `app/agent/`, `app/guardrails/`, `app/kb/`, `app/cache/`, `app/assist/`,
    `config/schema.yaml`, `config/jsm_fields.yaml` or any prompt file changed since the last commit:

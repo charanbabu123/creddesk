@@ -55,7 +55,7 @@ known-first-party = ["app", "tests"]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["app", "seeds", "evals"]
+files = ["app", "seeds", "discovery", "evals"]
 
 [[tool.mypy.overrides]]
 module = ["fastembed", "fastembed.*", "sklearn", "sklearn.*"]
