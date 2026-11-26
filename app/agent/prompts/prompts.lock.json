@@ -1,4 +1,8 @@
 {
+  "discovery.name_cluster": {
+    "version": 1,
+    "sha256": "d5e9c3c3f6363325c046e6c55e258cd4973b7e852e41aaa38e29a5704c1f50b9"
+  },
   "gen.ticket": {
     "version": 2,
     "sha256": "ea142fc6d2ef000fc39405e84dd03931ee6173d87ab1202dd386e6d66d6b4db9"

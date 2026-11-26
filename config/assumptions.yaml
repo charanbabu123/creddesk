@@ -1,0 +1,58 @@
+# Assumptions used in reports. Every value here is an ASSUMPTION and must be labeled as one wherever
+# it appears (CLAUDE.md rule 15).
+
+# Discovery opportunity score (SPEC §8):
+#   automatability = kb_coverage x lookup_feasibility x low_risk
+#   opportunity    = volume x handle_minutes x automatability  (agent minutes per period)
+# kb_coverage: share of such tickets a findable article could answer (Phase 2 can measure it).
+# lookup_feasibility: share answerable with the read-only tools (1.0 when no data is needed).
+# low_risk: 1.0 = safe to automate, 0.0 = never automate (legal, complaints).
+discovery:
+  handle_minutes:
+    status_inquiry: 8
+    missing_information: 12
+    account_access: 7
+    how_to: 6
+    document_issue: 10
+    data_change: 15
+    payer_issue: 20
+    roster_or_api: 30
+    complaint: 25
+    legal_privacy: 30
+    other: 10
+  kb_coverage:
+    status_inquiry: 0.6
+    missing_information: 0.7
+    account_access: 0.8
+    how_to: 0.8
+    document_issue: 0.7
+    data_change: 0.5
+    payer_issue: 0.4
+    roster_or_api: 0.5
+    complaint: 0.2
+    legal_privacy: 0.1
+    other: 0.3
+  lookup_feasibility:
+    status_inquiry: 0.9
+    missing_information: 0.9
+    account_access: 1.0
+    how_to: 1.0
+    document_issue: 0.8
+    data_change: 0.5
+    payer_issue: 0.6
+    roster_or_api: 0.4
+    complaint: 0.5
+    legal_privacy: 0.2
+    other: 0.5
+  low_risk:
+    status_inquiry: 0.9
+    missing_information: 0.9
+    account_access: 0.9
+    how_to: 1.0
+    document_issue: 0.8
+    data_change: 0.5
+    payer_issue: 0.5
+    roster_or_api: 0.5
+    complaint: 0.1
+    legal_privacy: 0.0
+    other: 0.4

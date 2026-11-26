@@ -1,0 +1,55 @@
+# Discovery pipeline settings (SPEC §8). Opportunity assumptions live in config/assumptions.yaml.
+version: 1
+
+input:
+  # Our synthetic JSONL (data/tickets/tickets.jsonl).
+  jsonl:
+    id: key
+    text: [subject, body]
+  # Any ticket CSV, e.g. a Jira export: map our names to the file's column headers.
+  csv:
+    id: Issue key
+    text: [Summary, Description]
+
+clustering:
+  min_cluster_size: 8
+  min_samples: 3
+  # Fall back to KMeans when HDBSCAN finds fewer clusters than this or labels too much as noise.
+  min_clusters: 3
+  max_noise_share: 0.6
+  kmeans_min_k: 4
+  kmeans_max_k: 20
+  random_state: 42
+
+naming:
+  role: triage # the cheaper model; naming is a short structured task
+  samples_per_cluster: 6
+  max_chars_per_sample: 400
+  top_terms: 8
+
+# Fixed category list the namer chooses from (must match config/assumptions.yaml).
+categories:
+  - status_inquiry
+  - missing_information
+  - account_access
+  - how_to
+  - document_issue
+  - data_change
+  - payer_issue
+  - roster_or_api
+  - complaint
+  - legal_privacy
+  - other
+
+# Keyword fallback for --no-llm naming: first category whose keyword appears in the top terms.
+category_keywords:
+  legal_privacy: [attorney, lawyer, delete, privacy, breach, legal]
+  complaint: [frustrated, unacceptable, complaint, losing, months, nobody]
+  missing_information: [missing, information, attestation, certificate, gap]
+  account_access: [password, sign, invite, invitation, verification, link, login, email]
+  document_issue: [upload, file, pdf, document, format]
+  roster_or_api: [roster, api, webhook, webhooks, validation, rate]
+  payer_issue: [plan, network, claims, payer, participation, effective]
+  data_change: [address, phone, name, directory, update]
+  status_inquiry: [status, application, approved, review, pending, submitted]
+  how_to: [how, caqh, attest, recredentialing, renew]

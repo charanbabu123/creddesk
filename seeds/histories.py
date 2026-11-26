@@ -298,8 +298,14 @@ class HistorySimulator:
                 ai_value = self._wrong_value(rng, field, right)
             t.add(suggest_at, field, None, ai_value, "creddesk", CREDDESK)
             if ai_value != right:
-                t.add(suggest_at + timedelta(minutes=rng.uniform(2, 90)), field, ai_value, right,
-                      "agent", resolver)  # fmt: skip
+                t.add(
+                    suggest_at + timedelta(minutes=rng.uniform(2, 90)),
+                    field,
+                    ai_value,
+                    right,
+                    "agent",
+                    resolver,
+                )
 
         # Reopens (the default JSM rule reopens when the customer comments on a resolved request).
         reopens = 0
@@ -384,8 +390,13 @@ def compute_metrics(
         )
         escalated += s.mode == "escalate"
         turnaround_hours.append(cal.minutes_between(created, resolved) / 60)
-        for field in {e.field for e in evs if e.author_type == "agent" and e.from_value is not None
-                      and e.field in (*AI_FIELDS, *RESOLUTION_FIELDS)}:  # fmt: skip
+        for field in {
+            e.field
+            for e in evs
+            if e.author_type == "agent"
+            and e.from_value is not None
+            and e.field in (*AI_FIELDS, *RESOLUTION_FIELDS)
+        }:
             overrides[field] += 1
     n = len(by_ticket)
     return {
@@ -441,8 +452,10 @@ def main(argv: list[str] | None = None) -> int:
     write_jsonl(OUT_DIR / "changelog.jsonl", [e.model_dump(mode="json") for e in events])
     write_jsonl(OUT_DIR / "snapshots.jsonl", [s.model_dump(mode="json") for s in snapshots])
     metrics = compute_metrics(events, snapshots, sim.p, sim)
-    print(f"{len(events)} simulated changelog events for {len(snapshots)} tickets -> "
-          f"{OUT_DIR.relative_to(REPO_ROOT)}")  # fmt: skip
+    print(
+        f"{len(events)} simulated changelog events for {len(snapshots)} tickets -> "
+        f"{OUT_DIR.relative_to(REPO_ROOT)}"
+    )
     print(json.dumps(metrics, indent=1, default=float))
     problems = check_ranges(metrics, sim.p)
     for problem in problems:
