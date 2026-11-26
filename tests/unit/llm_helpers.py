@@ -78,9 +78,10 @@ def harness(
     reasoning_thinking: bool = False,
     breaker: CircuitBreaker | None = None,
     retry: RetryPolicy | None = None,
+    default: Step | None = None,
     **settings_overrides: Any,
 ) -> Harness:
-    provider = FakeProvider(steps or [])
+    provider = FakeProvider(steps or [], default=default)
     recorder = InMemoryCallRecorder()
     sleeps: list[float] = []
     alerts: list[tuple[str, str]] = []

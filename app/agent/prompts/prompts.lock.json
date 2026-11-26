@@ -1,4 +1,8 @@
 {
+  "gen.ticket": {
+    "version": 1,
+    "sha256": "892910484d9659d9710bb99de31c6f6b752363aebcceda69261434de3bfca0c9"
+  },
   "llm.json_actions": {
     "version": 1,
     "sha256": "94a31c280bbb37c05db2c7932f35bdc70605f6f9961501ce27faa8c2ef074176"
