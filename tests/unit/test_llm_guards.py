@@ -183,6 +183,25 @@ def test_budget_keys() -> None:
         BudgetScope.batch("has space", 50)
 
 
+def test_unreported_reasoning_is_still_charged() -> None:
+    reasoning = "r" * 700  # ~200 tokens by the chars / 3.5 rule
+    h = harness(
+        [reply('{"city": "Paris", "population_millions": 2}', tokens_out=20, reasoning=reasoning)]
+    )
+    h.client.structured("reasoning", PROMPT, "hi", Answer, BIG_BUDGET)
+    [rec] = h.recorder.records
+    assert rec.tokens_out >= 200
+    assert h.recorder.used(BIG_BUDGET.key) == rec.tokens_in + rec.tokens_out
+
+
+def test_reported_usage_wins_when_it_is_larger() -> None:
+    from app.integrations.llm.budget import billable_output_tokens
+
+    assert billable_output_tokens(500, "short", "brief") == 500
+    assert billable_output_tokens(20, None, None) == 20
+    assert billable_output_tokens(20, "x" * 35, "y" * 350) == 110
+
+
 def test_estimate_is_conservative() -> None:
     messages = [{"role": "user", "content": "x" * 350}]
     assert estimate_tokens(messages) >= 100

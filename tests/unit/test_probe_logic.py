@@ -111,6 +111,20 @@ def test_findings_cover_thinking_caps_context_and_concurrency() -> None:
     assert "no throughput gain" in text
 
 
+def test_hidden_reasoning_under_structured_output_is_reported() -> None:
+    r = report(
+        thinks_by_default=True,
+        thinking_control="none",
+        structured_reasoning=True,
+        structured_reasoning_est=400,
+        structured_tokens_out=20,
+    )
+    text = "\n".join(findings_for([r]))
+    assert "still reasons under `response_format`" in text
+    assert "reported only 20" in text
+    assert "skips reasoning" not in text
+
+
 def test_render_yaml_keeps_manual_context_override() -> None:
     previous = {"models": {"qwen3-14b": {"gateway_name": "x", "max_context_override": 32768}}}
     out = yaml.safe_load(render_yaml([report()], previous, "now", ["probe.basic@1"]))

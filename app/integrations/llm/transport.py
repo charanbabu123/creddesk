@@ -6,7 +6,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from app.integrations.llm.breaker import CircuitBreaker
-from app.integrations.llm.budget import BudgetGuard, BudgetScope, estimate_tokens
+from app.integrations.llm.budget import (
+    BudgetGuard,
+    BudgetScope,
+    billable_output_tokens,
+    estimate_tokens,
+)
 from app.integrations.llm.errors import ProviderError
 from app.integrations.llm.limiter import ConcurrencyLimiter
 from app.integrations.llm.provider import ChatProvider, ChatRequest, ChatResponse
@@ -25,6 +30,8 @@ class CallStats:
     resolved_model: str | None = None
     responses: int = 0
     header_names: set[str] = field(default_factory=set)
+    # True when reported usage left out reasoning and tokens_out was estimated from text.
+    usage_estimated: bool = False
 
     @property
     def tokens(self) -> int:
@@ -37,7 +44,10 @@ class CallStats:
     def add(self, response: ChatResponse) -> None:
         self.responses += 1
         self.tokens_in += response.tokens_in
-        self.tokens_out += response.tokens_out
+        billable = billable_output_tokens(response.tokens_out, response.content, response.reasoning)
+        if billable > response.tokens_out:
+            self.usage_estimated = True
+        self.tokens_out += billable
         self.latency_ms += response.latency_ms
         if response.upstream_latency_ms is not None:
             self.upstream_latency_ms = (

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import statistics
 import sys
@@ -35,7 +36,7 @@ from app.core.logging import configure_logging
 from app.core.prompts import Prompt, load_prompt
 from app.core.scrub import Scrubber, build_scrubber_from_settings, configure_scrubber
 from app.core.settings import Settings, get_settings
-from app.integrations.llm.budget import BudgetScope, estimate_tokens
+from app.integrations.llm.budget import CHARS_PER_TOKEN, BudgetScope, estimate_tokens
 from app.integrations.llm.capabilities import (
     CAPABILITIES_PATH,
     ModelCapabilities,
@@ -115,8 +116,9 @@ class ModelReport:
     max_context: int | None = None
     max_tokens: Check = field(default_factory=lambda: Check("not run"))
     max_tokens_enforced: bool = False
-    structured_tokens_out: int | None = None
+    structured_tokens_out: int | None = None  # as reported by usage
     structured_reasoning: bool | None = None
+    structured_reasoning_est: int | None = None  # chars / 3.5 of the reasoning text
     basic: Check = field(default_factory=lambda: Check("not run"))
     thinks_by_default: bool = False
     thinking_control: ThinkingControl = "none"
@@ -362,6 +364,10 @@ class Prober:
         if response is not None:
             report.structured_tokens_out = response.tokens_out
             report.structured_reasoning = detect_thinking(response)
+            if response.reasoning:
+                report.structured_reasoning_est = math.ceil(
+                    len(response.reasoning) / CHARS_PER_TOKEN
+                )
         report.json_object, _ = self._structured_check(
             report, prompt, {"type": "json_object"}, lambda d: d if isinstance(d, dict) else None
         )
@@ -715,8 +721,12 @@ def render_markdown(reports: list[ModelReport], probed_at: str, scope: BudgetSco
         [
             "n/a"
             if r.structured_reasoning is None
-            else ("yes" if r.structured_reasoning else "no")
-            + f" ({_fmt(r.structured_tokens_out)} output tokens)"
+            else (
+                f"yes (~{r.structured_reasoning_est} reasoning tokens est.; usage reported "
+                f"{_fmt(r.structured_tokens_out)})"
+                if r.structured_reasoning
+                else f"no ({_fmt(r.structured_tokens_out)} output tokens)"
+            )
             for r in reports
         ],
     )
@@ -815,22 +825,31 @@ def findings_for(reports: list[ModelReport]) -> list[str]:
         name = f"`{r.configured}`"
         if r.thinks_by_default and r.thinking_control == "none":
             items.append(
-                f"{name} reasons before every free-text answer: the request carried "
+                f"{name} reasons before every answer: the request carried "
                 "`chat_template_kwargs.enable_thinking=false` and, separately, `/no_think`, and "
                 "neither changed the output. Ask the owner whether that provider forwards "
                 "`chat_template_kwargs` to vLLM."
             )
-        if r.thinks_by_default and r.structured_reasoning is False:
+        if r.structured_reasoning is False and r.thinks_by_default:
             items.append(
                 f"{name} skips reasoning under `response_format` constraints "
-                f"({_fmt(r.structured_tokens_out)} output tokens), so structured calls (triage, "
-                "judging, extraction) stay cheap."
+                f"({_fmt(r.structured_tokens_out)} output tokens)."
+            )
+        if r.structured_reasoning and r.structured_reasoning_est:
+            items.append(
+                f"{name} still reasons under `response_format` constraints "
+                f"(~{r.structured_reasoning_est} reasoning tokens, estimated from the text), but "
+                f"`usage.completion_tokens` reported only {_fmt(r.structured_tokens_out)}. "
+                "CredDesk's budget ledger charges the larger of reported usage and a text-length "
+                "estimate (chars / 3.5) whenever reasoning comes back, so budgets stay honest; "
+                "these calls are slower than their reported usage suggests."
             )
         if r.max_tokens.status == "ignored":
             items.append(
                 f"{name} ignores `max_tokens` ({r.max_tokens.detail}); output length is bounded "
-                "only by the request timeout. Budget pre-checks under-estimate these calls and "
-                "the ledger records real usage. Ask the owner whether the cap is forwarded."
+                "only by the request timeout, and budget pre-checks under-estimate these calls "
+                "(the ledger still charges real usage). Ask the owner whether the cap is "
+                "forwarded."
             )
         if r.max_context is None:
             items.append(

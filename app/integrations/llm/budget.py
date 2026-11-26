@@ -35,6 +35,19 @@ def estimate_tokens(
     return math.ceil(chars / CHARS_PER_TOKEN) + (max_tokens or 0)
 
 
+def billable_output_tokens(reported: int, content: str | None, reasoning: str | None) -> int:
+    """Output tokens to charge to the budget.
+
+    The probe found a gateway model whose `usage.completion_tokens` leaves out reasoning tokens
+    under `response_format` constraints, so when reasoning text is present the charge is the
+    larger of the reported count and a conservative estimate from the text (chars / 3.5).
+    """
+    if not reasoning:
+        return reported
+    estimate = math.ceil((len(content or "") + len(reasoning)) / CHARS_PER_TOKEN)
+    return max(reported, estimate)
+
+
 @dataclass(frozen=True)
 class BudgetScope:
     key: str
