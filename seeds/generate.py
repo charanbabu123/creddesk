@@ -27,10 +27,15 @@ from app.guardrails.llm_guard import PIIBlocked
 from app.guardrails.redaction import ensure_no_pii
 from app.integrations.llm.budget import BudgetScope
 from app.integrations.llm.client import LLMClient
-from app.integrations.llm.errors import BudgetExceeded, CircuitOpen, LLMOutputInvalid
+from app.integrations.llm.errors import (
+    BudgetExceeded,
+    CircuitOpen,
+    LLMOutputInvalid,
+    ProviderError,
+)
 from app.integrations.llm.roles import RoleMap
 from seeds.taxonomy import Scenario, Taxonomy
-from seeds.textfill import GeneratedText, finalize_text, validate
+from seeds.textfill import finalize_text, output_model, validate
 from seeds.ticket_plan import TicketSeed
 
 PROMPT_ID = "gen.ticket"
@@ -122,6 +127,7 @@ def render_brief(seed: TicketSeed, tax: Taxonomy) -> str:
     refs = seed.labels.referenced_ids
     signature = r.name + (f", {r.org}" if r.org and r.kind in ("admin", "client") else "")
     lines = [
+        "Write the message this requester sends to the help desk.",
         f"Requester: {r.role_text}.",
         f"Situation: {scenario.situation}",
     ]
@@ -153,7 +159,7 @@ def render_brief(seed: TicketSeed, tax: Taxonomy) -> str:
         else "Language: English."
     )
     lo, hi = LENGTH_TARGETS[m.length]
-    lines.append(f"Length of the body: about {lo} to {hi} words.")
+    lines.append(f"Body length: between {lo} and {hi} words.")
     style = []
     if m.typos:
         style.append("write casually, with two or three small typos")
@@ -165,9 +171,6 @@ def render_brief(seed: TicketSeed, tax: Taxonomy) -> str:
             "starting with '> '); the quoted reply only acknowledges their earlier message"
         )
     lines.append("Style: " + "; ".join(style) + ".")
-    lines.append(
-        "Widget message: write one." if seed.widget_eligible else "Widget message: set it to null."
-    )
     return "\n".join(lines)
 
 
@@ -199,8 +202,8 @@ class RunStats:
         return sum(s.tokens_in + s.tokens_out for s in self.by_model.values())
 
 
-class _Stop(Exception):
-    pass
+def _print_flush(line: str) -> None:
+    print(line, flush=True)
 
 
 def read_done_keys(path: Path) -> set[str]:
@@ -240,7 +243,7 @@ class Generator:
         concurrency: int = 2,
         max_attempts: int = MAX_ATTEMPTS,
         attempt_offset: int = 0,
-        printer: Callable[[str], None] = print,
+        printer: Callable[[str], None] | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.client = client
@@ -252,7 +255,7 @@ class Generator:
         self.concurrency = concurrency
         self.max_attempts = max_attempts
         self.attempt_offset = attempt_offset
-        self.printer = printer
+        self.printer = printer or _print_flush
         self.clock = clock
         self.prompt: Prompt = load_prompt(PROMPT_ID)
         self._lock = threading.Lock()
@@ -297,7 +300,9 @@ class Generator:
             return None
         try:
             return self._one(seed, stats)
-        except (BudgetExceeded, CircuitOpen) as exc:
+        except (BudgetExceeded, CircuitOpen, ProviderError) as exc:
+            # Budget, breaker, or a gateway error the transport couldn't retry away: stop the run
+            # cleanly; finished tickets are already checkpointed.
             self._stop.set()
             with self._lock:
                 stats.stopped_reason = f"{type(exc).__name__}: {exc}"
@@ -318,7 +323,7 @@ class Generator:
                     "generator",
                     self.prompt,
                     brief,
-                    GeneratedText,
+                    output_model(seed),
                     self.budget,
                     model=ref,
                     seed=seed.seed + self.attempt_offset + attempt,

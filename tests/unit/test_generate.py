@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from app.core.prompts import load_prompt
 from app.guardrails.llm_guard import PIIBlocked, PIIGuardProvider
 from app.guardrails.redaction import ensure_no_pii, find_pii
 from app.integrations.llm.budget import BudgetScope
@@ -104,7 +105,7 @@ def fake_model(request: ChatRequest) -> ChatResponse:
     brief = str(request.messages[-1]["content"])
     spanish = "Spanish" in brief
     filler = FILLER_ES if spanish else FILLER_EN
-    lo = int(re.search(r"about (\d+) to (\d+) words", brief).group(1))  # type: ignore[union-attr]
+    lo = int(re.search(r"between (\d+) and (\d+) words", brief).group(1))  # type: ignore[union-attr]
     parts = []
     details = re.search(r"copied exactly: (.*)\.$", brief, flags=re.M)
     if details:
@@ -122,7 +123,11 @@ def fake_model(request: ChatRequest) -> ChatResponse:
         body = body.replace("[[SSN]]", "my SSN [[SSN]]")
     if "[[PATIENT_NAME]]" in body:
         body = body.replace("[[PATIENT_NAME]]", "patient [[PATIENT_NAME]]")
-    widget = "How can I check where my application stands?" if "write one" in brief else None
+    # Like a real model, the fake learns whether the widget field is required from the schema
+    # (response_format in json_schema mode, the system prompt in json_object mode).
+    schema_text = json.dumps(request.response_format) + str(request.messages[0]["content"])
+    needs_widget = re.search(r'"required":\s*\[[^\]]*"widget_message"', schema_text)
+    widget = "How can I check where my application stands?" if needs_widget else None
     payload = {"subject": "Question about my file" if not spanish else "Consulta", "body": body}
     payload["widget_message"] = widget  # type: ignore[assignment]
     return reply(json.dumps(payload), tokens_in=400, tokens_out=200)
@@ -164,7 +169,7 @@ def test_generates_alternates_models_and_fills_pii(tmp_path: Path, seeds: list[T
         row = rows[seed.key]
         expected = "qwen3-14b" if seed.index % 2 == 0 else "gemma3-12b"
         assert row["generator_model"] == expected
-        assert row["prompt_version"] == "gen.ticket@1"
+        assert row["prompt_version"] == load_prompt("gen.ticket").tag
         body = str(row["body"])
         assert not PLACEHOLDER.search(body)
         for value in seed.pii_values.values():
@@ -233,7 +238,15 @@ def test_validator_failure_regenerates_with_a_new_seed(
 
 def test_gives_up_after_three_attempts(tmp_path: Path, seeds: list[TicketSeed]) -> None:
     def bad(request: ChatRequest) -> ChatResponse:
-        return reply(json.dumps({"subject": "Hello there", "body": "my_status P2 " * 20}))
+        return reply(
+            json.dumps(
+                {
+                    "subject": "Hello there",
+                    "body": "my_status P2 " * 20,
+                    "widget_message": "How do I check this?",
+                }
+            )
+        )
 
     gen, provider = generator(tmp_path, bad)
     stats = gen.run(seeds[:1])
@@ -334,3 +347,48 @@ def test_finalize_text_fills_then_injects(seeds: list[TicketSeed]) -> None:
     assert seed.pii_values["PATIENT_NAME"] in body
     assert not PLACEHOLDER.search(body)
     assert find_pii(body)  # the synthetic patient details are detectable
+
+
+def plain_ticket(s: TicketSeed) -> bool:
+    """English, no identifiers, PII, plans or widget question to satisfy."""
+    refs = s.labels.referenced_ids
+    return (
+        s.messiness.language == "en"
+        and not s.pii_values
+        and not s.widget_eligible
+        and not s.plans_to_mention
+        and not (refs.npi or refs.application_id or refs.practitioner_name)
+    )
+
+
+def test_tickets_in_the_help_desk_voice_are_rejected(seeds: list[TicketSeed]) -> None:
+    # The first live trial produced exactly this: a support announcement instead of a ticket.
+    seed = pick(seeds, plain_ticket)
+    announcement = (
+        "We are aware of widespread API outages affecting multiple health plans. Our team is "
+        "actively investigating the cause and working to restore service. We will provide "
+        "updates as soon as they are available. Apologies for the disruption to your work today."
+    )
+    out = GeneratedText(subject="API outage", body=announcement)
+    assert "written in the help desk's voice" in validate(seed, out)
+    quoted = out.model_copy(
+        update={
+            "body": "Our sync has failed all night and I need help. " * 5
+            + "\n\nOn Tue, Credentialing Support wrote:\n> We are aware of the issue."
+        }
+    )
+    assert "written in the help desk's voice" not in validate(seed, quoted)
+
+
+def test_gateway_errors_stop_the_run_cleanly(tmp_path: Path, seeds: list[TicketSeed]) -> None:
+    from app.integrations.llm.errors import ProviderError
+
+    def broken(request: ChatRequest) -> ChatResponse:
+        raise ProviderError("bad_request", "tool choice requires a parser")
+
+    gen, provider = generator(tmp_path, broken)
+    stats = gen.run(seeds[:6])
+    assert stats.stopped_reason is not None
+    assert "ProviderError" in stats.stopped_reason
+    assert stats.done == 0
+    assert provider.calls < 6 * 3

@@ -99,6 +99,16 @@ LENGTH_BOUNDS = {
     "long": (70, 450),
 }
 HELP_DESK = "Credentialing Support"
+# The help desk's voice, which a customer ticket must not use (outside quoted earlier replies).
+SUPPORT_VOICE = re.compile(
+    r"\b(?:we(?:'|\u2019)?re aware|we are aware|we(?:'|\u2019)?re (?:actively )?investigating"
+    r"|we are (?:actively )?investigating|our team is (?:actively )?(?:investigating|working)"
+    r"|thank you for (?:contacting|reaching out to) (?:us|support)"
+    r"|we(?:'|\u2019)?ll (?:provide|keep you|share) (?:updates|posted)"
+    r"|we will (?:provide|keep you|share) (?:updates|posted)"
+    r"|apologies for the (?:disruption|inconvenience))",
+    re.I,
+)
 
 
 class GeneratedText(BaseModel):
@@ -107,6 +117,16 @@ class GeneratedText(BaseModel):
     subject: str = Field(min_length=3, max_length=200)
     body: str = Field(min_length=10, max_length=6000)
     widget_message: str | None = Field(default=None, max_length=600)
+
+
+class GeneratedTextWithWidget(GeneratedText):
+    """For widget-eligible tickets the schema makes the widget question required."""
+
+    widget_message: str = Field(min_length=10, max_length=600)
+
+
+def output_model(seed: TicketSeed) -> type[GeneratedText]:
+    return GeneratedTextWithWidget if seed.widget_eligible else GeneratedText
 
 
 # ---------------------------------------------------------------------- validators
@@ -185,6 +205,12 @@ def validate(seed: TicketSeed, out: GeneratedText) -> list[str]:
         problems.append("subject too long")
     if re.search(r"^\s*#|\*\*", out.body, flags=re.M):
         problems.append("markdown in the body")
+
+    unquoted = "\n".join(
+        line for line in out.body.splitlines() if not line.lstrip().startswith(">")
+    )
+    if SUPPORT_VOICE.search(unquoted):
+        problems.append("written in the help desk's voice")
 
     if seed.widget_eligible:
         widget = (out.widget_message or "").strip()

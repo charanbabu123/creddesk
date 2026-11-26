@@ -133,7 +133,8 @@ def cmd_generate(args: argparse.Namespace) -> int:
     print(
         f"job {budget.key}: budget {budget.limit:,} tokens ({used_before:,} used before this run); "
         f"generators {[m.model for m in stack.client.roles.generators]}; "
-        f"concurrency {settings.bifrost_max_concurrency}"
+        f"concurrency {settings.bifrost_max_concurrency}",
+        flush=True,
     )
     stats = gen.run(seeds, limit=args.limit)
     used_after = stack.recorder.used(budget.key)  # type: ignore[attr-defined]
