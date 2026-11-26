@@ -43,6 +43,10 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "S", "PT"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "S108", "S311"]
+# Seeded, non-cryptographic randomness is the point of the synthetic-data generators.
+"seeds/**" = ["S311"]
+"discovery/**" = ["S311"]
+"evals/**" = ["S311"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["app", "tests"]

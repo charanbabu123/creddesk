@@ -1,4 +1,5 @@
-"""Infrastructure tables (SPEC §6, migration 0001). Later phases add their own tables.
+"""SPEC §6 tables. Migration 0001: infrastructure. Migration 0002: the mock credentialing DB and
+CRM accounts (Phase 1, synthetic data only). Later phases add their own tables.
 
 Additive columns beyond §6 (recorded in ADR-006): jobs.created_at/updated_at/finished_at/locked_by/
 max_attempts; llm_calls.budget_key/status/error_kind; run_spans.status.
@@ -7,13 +8,14 @@ max_attempts; llm_calls.budget_key/status/error_kind; run_spans.status.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     Double,
     ForeignKey,
@@ -21,6 +23,7 @@ from sqlalchemy import (
     Index,
     Integer,
     Numeric,
+    PrimaryKeyConstraint,
     Text,
     func,
     text,
@@ -184,3 +187,122 @@ class CacheEntry(Base):
     hits: Mapped[int] = mapped_column(Integer, server_default=text("0"))
 
     __table_args__ = (Index("ix_cache_entries_expires_at", "expires_at"),)
+
+
+# ---------------------------------------------------------------------- mock credentialing (0002)
+# Synthetic only (SPEC §7.1). Ids are assigned by seeds/credentialing.py so the world is
+# reproducible; the agent's tools only ever read these tables (CLAUDE.md rule 4).
+
+
+class Practitioner(Base):
+    __tablename__ = "practitioners"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    npi: Mapped[str] = mapped_column(Text, unique=True)
+    first_name: Mapped[str] = mapped_column(Text)
+    last_name: Mapped[str] = mapped_column(Text)
+    email: Mapped[str] = mapped_column(Text, unique=True)
+    specialty: Mapped[str] = mapped_column(Text)
+    state: Mapped[str] = mapped_column(Text)
+
+
+class ProviderAdmin(Base):
+    __tablename__ = "provider_admins"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    email: Mapped[str] = mapped_column(Text, unique=True)
+    name: Mapped[str] = mapped_column(Text)
+    org: Mapped[str] = mapped_column(Text)
+
+
+class AdminLink(Base):
+    __tablename__ = "admin_links"
+
+    admin_id: Mapped[int] = mapped_column(ForeignKey("provider_admins.id", ondelete="CASCADE"))
+    practitioner_id: Mapped[int] = mapped_column(ForeignKey("practitioners.id", ondelete="CASCADE"))
+
+    __table_args__ = (
+        PrimaryKeyConstraint("admin_id", "practitioner_id"),
+        Index("ix_admin_links_practitioner_id", "practitioner_id"),
+    )
+
+
+class Application(Base):
+    __tablename__ = "applications"
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    practitioner_id: Mapped[int] = mapped_column(
+        ForeignKey("practitioners.id", ondelete="CASCADE"), index=True
+    )
+    status: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(TZ)
+    status_changed_at: Mapped[datetime] = mapped_column(TZ)
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('draft', 'missing_information', 'submitted', 'in_verification', "
+            "'committee_review', 'approved', 'effective', 'denied', 'withdrawn')",
+            name="status_valid",
+        ),
+    )
+
+
+class ApplicationPlan(Base):
+    __tablename__ = "application_plans"
+
+    application_id: Mapped[str] = mapped_column(ForeignKey("applications.id", ondelete="CASCADE"))
+    plan_name: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    effective_date: Mapped[date | None] = mapped_column(Date)
+
+    __table_args__ = (
+        PrimaryKeyConstraint("application_id", "plan_name"),
+        CheckConstraint(
+            "status IN ('pending', 'approved', 'effective', 'denied', 'withdrawn')",
+            name="status_valid",
+        ),
+    )
+
+
+class MissingItem(Base):
+    __tablename__ = "missing_items"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    application_id: Mapped[str] = mapped_column(
+        ForeignKey("applications.id", ondelete="CASCADE"), index=True
+    )
+    item_type: Mapped[str] = mapped_column(Text)
+    description: Mapped[str] = mapped_column(Text)
+    requested_at: Mapped[datetime] = mapped_column(TZ)
+    resolved_at: Mapped[datetime | None] = mapped_column(TZ)
+    kb_url: Mapped[str | None] = mapped_column(Text)
+
+
+class StatusHistory(Base):
+    __tablename__ = "status_history"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    application_id: Mapped[str] = mapped_column(
+        ForeignKey("applications.id", ondelete="CASCADE"), index=True
+    )
+    from_status: Mapped[str | None] = mapped_column(Text)
+    to_status: Mapped[str] = mapped_column(Text)
+    at: Mapped[datetime] = mapped_column(TZ)
+
+
+class CrmAccount(Base):
+    __tablename__ = "crm_accounts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    org: Mapped[str] = mapped_column(Text)
+    domain: Mapped[str] = mapped_column(Text, unique=True)
+    tier: Mapped[str] = mapped_column(Text)
+    sla_hours: Mapped[int | None] = mapped_column(Integer)
+    account_owner: Mapped[str | None] = mapped_column(Text)
+
+    __table_args__ = (
+        CheckConstraint(
+            "tier IN ('enterprise', 'mid_market', 'standard', 'provider_self_serve')",
+            name="tier_valid",
+        ),
+    )

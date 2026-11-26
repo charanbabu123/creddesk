@@ -16,6 +16,9 @@ suffixes:
   - hub.docker.com
   - docs.astral.sh
   - openai.com
+  # public NPI registry API and CMS check-digit spec (seeds/npi.py; synthetic NPIs only)
+  - npiregistry.cms.hhs.gov
+  - cms.gov
   # package registries (lockfiles)
   - pypi.org
   - files.pythonhosted.org

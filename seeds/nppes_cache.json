@@ -1,0 +1,1277 @@
+{
+ "source": "NPPES NPI Registry API v2.1 (public); synthetic NPIs only",
+ "checked": {
+  "1001674633": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1002235632": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1010547549": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1011782566": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1016880985": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1021562248": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1024314316": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1027327810": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1030645703": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1034662324": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1039261882": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1053988717": {
+   "exists": true,
+   "checked_at": "2026-11-26"
+  },
+  "1063672285": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1068016454": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1073849238": {
+   "exists": true,
+   "checked_at": "2026-11-26"
+  },
+  "1077916074": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1079999680": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1084597792": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1085728065": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1088524800": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1094389768": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1097225779": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1100941933": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1102715525": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1107001210": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1108535364": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1114229705": {
+   "exists": true,
+   "checked_at": "2026-11-26"
+  },
+  "1124970322": {
+   "exists": true,
+   "checked_at": "2026-11-26"
+  },
+  "1125484059": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1127508939": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1137990689": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1138550458": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1140728647": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1144570805": {
+   "exists": true,
+   "checked_at": "2026-11-26"
+  },
+  "1144806787": {
+   "exists": true,
+   "checked_at": "2026-11-26"
+  },
+  "1145653675": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1147421527": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1150737942": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1151694290": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1155849163": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1157083654": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1163485885": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1166377253": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1167461692": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1168087256": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1168138075": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1179128974": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1181229653": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1183878630": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1185151788": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1187993278": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1188719276": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1189039500": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1190513097": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1195751635": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1196749885": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1204195923": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1206618369": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1206875266": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1213196987": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1221589868": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1224767198": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1227831405": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1229332402": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1232765721": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1238666063": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1240922702": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1244677450": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1245647023": {
+   "exists": true,
+   "checked_at": "2026-11-26"
+  },
+  "1249923727": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1253734150": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1254884152": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1255379335": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1260098003": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1266352511": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1271626024": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1276223082": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1283650228": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1287360956": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1287816205": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1288130333": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1302051184": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1302630581": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1304676020": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1310149103": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1310572528": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1320899119": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1325262735": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1330085840": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1330599287": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1331481691": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1332793599": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1335136200": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1340007792": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1340483860": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1342190877": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1343862805": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1344158559": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1344799527": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1345911261": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1349805949": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1350621003": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1355797279": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1363227699": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1366668303": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1367141896": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1367766346": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1369552884": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1370196036": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1374968422": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1375367160": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1376588723": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1380056766": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1384111567": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1386106649": {
+   "exists": true,
+   "checked_at": "2026-11-26"
+  },
+  "1389261995": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1389866355": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1395067196": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1398345193": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1405340658": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1408375008": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1414763304": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1415040421": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1415636590": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1416772220": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1422375083": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1422404495": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1422477251": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1423033913": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1423178973": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1423190242": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1424619595": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1425169848": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1433417775": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1433532565": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1434639088": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1441582438": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1445979416": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1449265267": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1454345855": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1455283931": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1460239118": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1462982608": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1464832363": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1466509795": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1467438739": {
+   "exists": true,
+   "checked_at": "2026-11-26"
+  },
+  "1472601784": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1473378655": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1479473419": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1481377558": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1482448713": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1484369388": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1485965606": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1486471224": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1486613643": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1487757860": {
+   "exists": true,
+   "checked_at": "2026-11-26"
+  },
+  "1489875645": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1491512517": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1492806843": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1498682743": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1501082535": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1503393328": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1503735247": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1504190699": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1506017916": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1513050678": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1519068757": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1522281785": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1524656414": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1530948680": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1541129775": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1542275114": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1542450196": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1547015341": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1550197994": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1551054657": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1553959184": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1554011316": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1558677609": {
+   "exists": true,
+   "checked_at": "2026-11-26"
+  },
+  "1559936152": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1560870150": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1569292299": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1570339162": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1572583684": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1574420547": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1575635556": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1582950998": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1583886530": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1584652881": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1588696751": {
+   "exists": true,
+   "checked_at": "2026-11-26"
+  },
+  "1590336560": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1592406866": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1592501351": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1597910961": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1597921596": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1600336154": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1607098427": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1612738223": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1614042111": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1616043869": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1620596365": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1621739410": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1622490989": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1625721174": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1630927220": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1635259694": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1635426822": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1640070649": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1641444603": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1643260106": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1644960456": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1651385290": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1653044820": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1655588295": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1663828246": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1665620039": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1669075347": {
+   "exists": true,
+   "checked_at": "2026-11-26"
+  },
+  "1670961477": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1675835148": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1678435979": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1680368184": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1684059441": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1686091921": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1688345770": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1691296309": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1698671850": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1699973743": {
+   "exists": true,
+   "checked_at": "2026-11-26"
+  },
+  "1704454499": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1708761485": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1713186355": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1716546266": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1716904648": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1722379306": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1723618801": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1728466560": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1729330419": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1730546680": {
+   "exists": true,
+   "checked_at": "2026-11-26"
+  },
+  "1732563113": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1734911575": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1737797104": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1738884489": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1764617498": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1771335035": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1772337972": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1776519872": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1778891287": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1786658215": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1790573384": {
+   "exists": true,
+   "checked_at": "2026-11-26"
+  },
+  "1791081957": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1792579496": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1794815344": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1796154569": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1804832404": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1812451494": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1813292665": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1818315198": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1824459295": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1826259479": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1831424456": {
+   "exists": true,
+   "checked_at": "2026-11-26"
+  },
+  "1831865054": {
+   "exists": true,
+   "checked_at": "2026-11-26"
+  },
+  "1833619533": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1834882593": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1835180435": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1835465877": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1835533104": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1835909262": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1836959522": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1840604692": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1842498770": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1842911376": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1846824518": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1846871543": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1847615451": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1852122633": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1852361124": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1854595919": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1855655084": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1857324440": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1858365715": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1864703362": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1866534476": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1873153377": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1877776207": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1878542749": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1880222827": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1884455696": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1885384945": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1893333405": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1901884761": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1904310772": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1904590134": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1905605980": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1906939339": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1914832138": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1918740725": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1920465782": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1924407459": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1925019444": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1927664957": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1934503875": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1937627358": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1938000282": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1940709037": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1940808938": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1943071013": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1944219231": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1944461114": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1947971630": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1950605109": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1950788269": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1954215517": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1971321660": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1975722145": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1986765687": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1988318956": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1989177419": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1991877667": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  },
+  "1993446065": {
+   "exists": false,
+   "checked_at": "2026-11-26"
+  }
+ }
+}
