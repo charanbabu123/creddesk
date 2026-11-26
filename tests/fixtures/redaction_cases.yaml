@@ -1,0 +1,81 @@
+# Tricky cases for the regex redaction core (SPEC §14). All values are synthetic: SSNs use the
+# never-issued 9xx area, NPIs are made up.
+#
+# `survive`: nothing may be redacted (NPIs, phones, ordinary dates, ids must stay intact).
+# `catch`: each listed kind must be found; `phi` says whether patient information is present;
+# `redacted` (optional) is the exact expected output.
+survive:
+  - My NPI is 1234567893 and my CAQH ID is 12345678.
+  - Call me at 555-123-4567, (555) 123-4567, 555.123.4567 or +1 555 123 4567.
+  - The effective date is 01/01/2027 and I submitted it on 2026-10-03.
+  - Application APP-204513 was approved on March 3, 2026 by the committee.
+  - DEA number AB1234563, license MD123456, zip code 30301-1234.
+  - Order 12-345-6789 and invoice 1234-56-789 are unrelated numbers.
+  - The Patient Portal shows my status as pending.
+  - Claims for my patients are being denied by the plan.
+  - Roster file 2026-11-01_roster.csv was rejected on 11/02/2026.
+  - The payer gave me reference number 987654321 for the call.
+  - I was born and raised in Ohio and started practicing in 05/2019.
+  - Mi NPI es 1234567893 y la fecha de efectividad es el 1 de enero de 2027.
+  - Our patient intake team uses the portal daily.
+  - Recredentialing is due 12/15/2026, please confirm.
+  - Tax ID 12-3456789 for the practice.
+catch:
+  - text: My SSN is 900-12-3456 if you need it.
+    kinds: [ssn]
+    phi: false
+    redacted: My SSN is [REDACTED_SSN] if you need it.
+  - text: ssn 912 34 5678
+    kinds: [ssn]
+    phi: false
+  - text: 'Social security number: 912345678'
+    kinds: [ssn]
+    phi: false
+  - text: My SSN ending in 3456 should be on file.
+    kinds: [ssn]
+    phi: false
+  - text: 'DOB: 03/14/1979'
+    kinds: [dob]
+    phi: false
+    redacted: 'DOB: [REDACTED_DOB]'
+  - text: my date of birth is 1979-03-14
+    kinds: [dob]
+    phi: false
+  - text: I was born on March 14, 1979.
+    kinds: [dob]
+    phi: false
+  - text: born 14 March 1979 in Texas
+    kinds: [dob]
+    phi: false
+  - text: 'Fecha de nacimiento: 14 de marzo de 1979'
+    kinds: [dob]
+    phi: false
+  - text: nacida el 14/03/1979
+    kinds: [dob]
+    phi: false
+  - text: The claim for my patient John Smith (DOB 01/02/1980) was denied.
+    kinds: [dob, patient_name]
+    phi: true
+    redacted: The claim for my patient [REDACTED_PATIENT] (DOB [REDACTED_DOB]) was denied.
+  - text: 'patient: Smith, Mary'
+    kinds: [patient_name]
+    phi: true
+  - text: Her MRN 00482913 is on the claim.
+    kinds: [mrn]
+    phi: true
+  - text: 'Medical record number: AB-123456'
+    kinds: [mrn]
+    phi: true
+  - text: la paciente María López tiene una cita
+    kinds: [patient_name]
+    phi: true
+  - text: Pt. Robert O'Neil was turned away.
+    kinds: [patient_name]
+    phi: true
+  - text: My patient's name is Ana Ruiz and her birthday is 7/4/1990.
+    kinds: [dob, patient_name]
+    phi: true
+  - text: SSN 900-11-2222, DOB 02/03/1975, NPI 1234567893
+    kinds: [dob, ssn]
+    phi: false
+    redacted: SSN [REDACTED_SSN], DOB [REDACTED_DOB], NPI 1234567893

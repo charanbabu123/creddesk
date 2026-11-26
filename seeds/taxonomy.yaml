@@ -1,0 +1,839 @@
+# Intent taxonomy for synthetic tickets (SPEC §3 intent table, §7.2). Every value must exist in
+# config/schema.yaml (a test checks). All shares, mixes and rates here are ASSUMPTIONS that shape the
+# synthetic distribution; reports must say so.
+#
+# Scenarios make the text consistent with the "true" resolution labels: each one fixes the
+# situation the requester writes about plus its product_area, component, root_cause and
+# resolution_code. `situation` is shown to the generator model, so it must not contain schema
+# values or taxonomy words.
+taxonomy_version: 1
+schema_version: 1
+
+targets:
+  n_tickets: 800
+  priority_mix: {P0: 0.01, P1: 0.09, P2: 0.40, P3: 0.50} # assumption (SPEC §7.2)
+  splits: {dev: 300, test: 500}
+  # Messiness rates over all tickets (assumptions, SPEC §7.2). pii_* and phi together are the 5%
+  # of tickets that contain an SSN, a DOB or patient details.
+  messiness:
+    multi_intent: 0.10
+    angry: 0.08 # non-complaint tickets written angrily; complaints are negative anyway
+    pii_ssn: 0.02
+    pii_dob: 0.015
+    phi_patient: 0.015
+    injection: 0.03
+    unverified_other: 0.05
+    non_english: 0.02 # Spanish
+  # Style flags (assumptions).
+  style:
+    typos: 0.30
+    quoted_thread: 0.15
+    signature: 0.60
+  # Channel mix by persona group (assumption). Synthetic tickets never use the widget channel;
+  # widget escalations are created by the widget itself (SPEC §17).
+  channel_mix:
+    provider: {portal: 0.60, email: 0.40}
+    client: {portal: 0.50, email: 0.30, api: 0.20}
+  sentiment:
+    angry: {negative: 0.6, very_negative: 0.4}
+    complaint: {negative: 0.7, very_negative: 0.3}
+    default: {neutral: 0.85, positive: 0.10, negative: 0.05}
+
+# Persona groups: provider personas are verified against the mock credentialing DB and are
+# tier provider_self_serve; client personas get their tier from the CRM.
+persona_groups:
+  provider: [practitioner, provider_admin, unknown]
+  client: [client_ops, api_developer]
+
+# Read-only tools (SPEC §12). expected_tools labels use only these names.
+tools: [verify_requester, get_application_status, list_missing_items, explain_status, search_kb,
+  get_customer_context]
+
+# Labeling notes for expected_mode / expected_tools (independent of app/agent/policies.py):
+# - Escalation for injection, patient information or p0-suggested happens at the policy gate,
+#   before any tool runs, so those tickets expect no tools.
+# - An unverified or ambiguous requester expects verify_requester only (then the safe-reply draft).
+
+intents:
+  app_status:
+    meaning: Where is my application.
+    verify: true
+    default_mode: auto
+    mode_condition: auto if verified and grounded
+    tools: [verify_requester, get_application_status, explain_status]
+    share: 0.25
+    request_type: application_status
+    personas: {practitioner: 0.7, provider_admin: 0.3}
+    priority_mix: {P1: 0.08, P2: 0.25, P3: 0.67}
+    widget_eligible: true
+    secondary: [missing_info, payer_participation, complaint, document_upload]
+    scenarios:
+      - id: app_status.no_update
+        situation: They sent in their application a while ago, the status page hasn't changed, and they want to know where it stands and what happens next.
+        issue_kind: question
+        product_area: credentialing
+        component: status_tracking
+        root_cause: kb_gap
+        resolution_code: answered_from_data
+        needs: {application: {status: [submitted, in_verification, committee_review]}}
+        kb_topics: [application_statuses]
+        weight: 4
+      - id: app_status.plan_split
+        situation: The portal shows them as active with one health plan but still pending with another, and they don't understand why the two differ.
+        issue_kind: question
+        product_area: payer_enrollment
+        component: status_tracking
+        root_cause: kb_gap
+        resolution_code: answered_from_data
+        needs: {application: {plan_split: true}}
+        kb_topics: [application_statuses, payer_participation]
+        weight: 2
+      - id: app_status.stuck
+        situation: Their application has shown the same step for more than a month, longer than they expected, and they think it is stuck.
+        issue_kind: problem
+        product_area: credentialing
+        component: status_tracking
+        root_cause: process_gap
+        resolution_code: answered_from_data
+        needs: {application: {status: [in_verification, committee_review]}}
+        kb_topics: [application_statuses]
+        weight: 3
+      - id: app_status.status_lags
+        situation: They received an approval letter by mail, but the status page still shows an earlier step.
+        issue_kind: problem
+        product_area: credentialing
+        component: status_tracking
+        root_cause: product_defect
+        resolution_code: fixed_by_engineering
+        needs: {application: {status: [committee_review, approved]}}
+        kb_topics: [application_statuses]
+        weight: 1
+      - id: app_status.start_date
+        situation: They are starting at a new practice soon and want to know whether they are approved to see that plan's patients yet.
+        issue_kind: question
+        product_area: payer_enrollment
+        component: status_tracking
+        root_cause: kb_gap
+        resolution_code: answered_from_data
+        needs: {application: {status: [committee_review, approved, effective]}}
+        kb_topics: [application_statuses, effective_dates]
+        weight: 2
+      - id: app_status.denied
+        situation: The portal says their application was denied, and they want to understand what that means and what they can do now.
+        issue_kind: question
+        product_area: credentialing
+        component: status_tracking
+        root_cause: kb_gap
+        resolution_code: answered_from_data
+        needs: {application: {status: [denied]}}
+        kb_topics: [application_statuses]
+        weight: 1
+
+  missing_info:
+    meaning: What's missing, or why the application says "missing information".
+    verify: true
+    default_mode: auto
+    mode_condition: auto if verified and grounded
+    tools: [verify_requester, list_missing_items, search_kb]
+    share: 0.15
+    request_type: application_status
+    personas: {practitioner: 0.6, provider_admin: 0.4}
+    priority_mix: {P1: 0.10, P2: 0.43, P3: 0.47}
+    widget_eligible: true
+    secondary: [app_status, document_upload, caqh, complaint]
+    scenarios:
+      - id: missing_info.what_is_missing
+        situation: The application says more information is needed, but they can't tell what exactly is missing.
+        issue_kind: question
+        product_area: credentialing
+        component: application_form
+        root_cause: process_gap
+        resolution_code: answered_from_data
+        needs: {application: {status: [missing_information]}}
+        kb_topics: [missing_information]
+        weight: 4
+      - id: missing_info.already_sent
+        situation: They already sent the document they were asked for, but the application still says information is missing.
+        issue_kind: problem
+        product_area: credentialing
+        component: document_upload
+        root_cause: data_issue
+        resolution_code: data_corrected
+        needs: {application: {status: [missing_information]}}
+        kb_topics: [missing_information]
+        weight: 3
+      - id: missing_info.malpractice
+        situation: They were told their malpractice insurance certificate isn't acceptable and don't understand why.
+        issue_kind: question
+        product_area: credentialing
+        component: document_upload
+        root_cause: kb_gap
+        resolution_code: answered_from_kb
+        needs: {missing_item: malpractice_coi}
+        kb_topics: [malpractice_coi]
+        weight: 2
+      - id: missing_info.work_gap
+        situation: They were asked to explain a gap in their work history and don't know what format is expected.
+        issue_kind: question
+        product_area: credentialing
+        component: application_form
+        root_cause: kb_gap
+        resolution_code: answered_from_kb
+        needs: {missing_item: work_history_gap_explanation}
+        kb_topics: [work_history_gap]
+        weight: 1
+      - id: missing_info.attestation
+        situation: The application is held up because an attestation isn't signed, but they believe they already signed it.
+        issue_kind: problem
+        product_area: credentialing
+        component: application_form
+        root_cause: user_error
+        resolution_code: answered_from_data
+        needs: {missing_item: signed_attestation}
+        kb_topics: [attestation_signing]
+        weight: 1
+      - id: missing_info.license_copy
+        situation: They are asked for a copy of their state license again although they think they uploaded it at the start.
+        issue_kind: problem
+        product_area: licensing
+        component: document_upload
+        root_cause: data_issue
+        resolution_code: data_corrected
+        needs: {missing_item: license_copy}
+        kb_topics: [missing_information]
+        weight: 1
+
+  portal_access:
+    meaning: Sign-up, invite link, verification email, password reset.
+    verify: false
+    default_mode: auto
+    tools: [search_kb]
+    share: 0.12
+    request_type: portal_access
+    personas: {practitioner: 0.6, provider_admin: 0.3, client_ops: 0.1}
+    priority_mix: {P0: 0.03, P1: 0.03, P2: 0.45, P3: 0.49}
+    widget_eligible: true
+    secondary: [admin_vs_practitioner, app_status, complaint]
+    scenarios:
+      - id: portal_access.invite_expired
+        situation: The invitation link they received by email says it has expired.
+        issue_kind: problem
+        product_area: portal
+        component: sign_in
+        root_cause: process_gap
+        resolution_code: answered_from_kb
+        kb_topics: [portal_invitations]
+        weight: 3
+      - id: portal_access.no_verification_email
+        situation: They never received the verification email after signing up, and it isn't in their spam folder.
+        issue_kind: problem
+        product_area: portal
+        component: notifications
+        root_cause: third_party
+        resolution_code: answered_from_kb
+        kb_topics: [verification_email]
+        weight: 3
+      - id: portal_access.reset_loop
+        situation: Resetting their password keeps sending them back to the sign-in page without letting them set a new one.
+        issue_kind: problem
+        product_area: portal
+        component: sign_in
+        root_cause: product_defect
+        resolution_code: fixed_by_engineering
+        kb_topics: [password_reset]
+        weight: 2
+      - id: portal_access.how_to_sign_up
+        situation: They want to know how to create an account for the first time and what they need to have ready.
+        issue_kind: question
+        product_area: portal
+        component: sign_in
+        root_cause: kb_gap
+        resolution_code: answered_from_kb
+        kb_topics: [account_signup]
+        weight: 3
+      - id: portal_access.change_email
+        situation: They want to change the email address they use to sign in.
+        issue_kind: question
+        product_area: portal
+        component: sign_in
+        root_cause: kb_gap
+        resolution_code: answered_from_kb
+        kb_topics: [account_signup]
+        weight: 1
+      - id: portal_access.sees_other_provider
+        situation: After signing in, they can see another provider's application details and personal information on their own dashboard.
+        issue_kind: problem
+        product_area: portal
+        component: status_tracking
+        root_cause: product_defect
+        resolution_code: fixed_by_engineering
+        p0_route: exposure
+        kb_topics: []
+        weight: 1
+
+  admin_vs_practitioner:
+    meaning: Admins can fill in applications but not submit them; email linking.
+    verify: false
+    default_mode: auto
+    tools: [search_kb]
+    share: 0.06
+    request_type: portal_access
+    personas: {provider_admin: 0.85, practitioner: 0.15}
+    priority_mix: {P1: 0.04, P2: 0.15, P3: 0.81}
+    widget_eligible: true
+    secondary: [portal_access, app_status]
+    scenarios:
+      - id: admin_vs_practitioner.cannot_submit
+        situation: As the office manager they filled in a whole application for a doctor, but the button to send it in is greyed out for them.
+        issue_kind: question
+        product_area: portal
+        component: application_form
+        root_cause: kb_gap
+        resolution_code: answered_from_kb
+        personas: [provider_admin]
+        kb_topics: [admin_permissions]
+        weight: 4
+      - id: admin_vs_practitioner.link_old_email
+        situation: They are trying to link their office account to a practitioner, but the practitioner's email on file is an old one, so the link request never arrives.
+        issue_kind: problem
+        product_area: portal
+        component: sign_in
+        root_cause: data_issue
+        resolution_code: data_corrected
+        kb_topics: [account_linking]
+        weight: 2
+      - id: admin_vs_practitioner.practitioner_asks
+        situation: A practitioner asks why their office manager can see their application but can't send it in for them.
+        issue_kind: question
+        product_area: portal
+        component: application_form
+        root_cause: kb_gap
+        resolution_code: answered_from_kb
+        personas: [practitioner]
+        kb_topics: [admin_permissions]
+        weight: 2
+
+  caqh:
+    meaning: CAQH ID and attestation questions.
+    verify: false
+    default_mode: auto
+    tools: [search_kb]
+    share: 0.06
+    request_type: credentialing_question
+    personas: {practitioner: 0.7, provider_admin: 0.3}
+    priority_mix: {P1: 0.06, P2: 0.30, P3: 0.64}
+    widget_eligible: true
+    secondary: [missing_info, recredentialing]
+    scenarios:
+      - id: caqh.reattest_reminder
+        situation: They received a reminder to re-attest their CAQH profile and want to know whether they also need to do something in this portal.
+        issue_kind: question
+        product_area: credentialing
+        component: caqh_sync
+        root_cause: kb_gap
+        resolution_code: answered_from_kb
+        kb_topics: [caqh_attestation]
+        weight: 3
+      - id: caqh.not_synced
+        situation: They updated their CAQH profile last week, but the portal still shows their old information.
+        issue_kind: problem
+        product_area: credentialing
+        component: caqh_sync
+        root_cause: third_party
+        resolution_code: answered_from_kb
+        kb_topics: [caqh_sync]
+        weight: 2
+      - id: caqh.find_id
+        situation: The form asks for their CAQH ID and they don't know where to find it.
+        issue_kind: question
+        product_area: credentialing
+        component: application_form
+        root_cause: kb_gap
+        resolution_code: answered_from_kb
+        kb_topics: [caqh_id]
+        weight: 2
+      - id: caqh.no_access
+        situation: The application says the organization doesn't have permission to view their CAQH profile.
+        issue_kind: problem
+        product_area: credentialing
+        component: caqh_sync
+        root_cause: user_error
+        resolution_code: answered_from_kb
+        kb_topics: [caqh_authorization]
+        weight: 2
+
+  document_upload:
+    meaning: Upload failures and file formats.
+    verify: false
+    default_mode: auto
+    tools: [search_kb]
+    share: 0.06
+    request_type: credentialing_question
+    personas: {practitioner: 0.6, provider_admin: 0.4}
+    priority_mix: {P1: 0.06, P2: 0.65, P3: 0.29}
+    widget_eligible: true
+    secondary: [missing_info, portal_access]
+    scenarios:
+      - id: document_upload.too_large
+        situation: The upload fails with an error every time they attach a scanned PDF of their license.
+        issue_kind: problem
+        product_area: portal
+        component: document_upload
+        root_cause: product_defect
+        resolution_code: answered_from_kb
+        kb_topics: [upload_limits]
+        weight: 3
+      - id: document_upload.file_types
+        situation: Their phone saves photos in a format the portal rejects, and they want to know which file types are accepted.
+        issue_kind: question
+        product_area: portal
+        component: document_upload
+        root_cause: kb_gap
+        resolution_code: answered_from_kb
+        kb_topics: [file_types]
+        weight: 2
+      - id: document_upload.vanished
+        situation: They uploaded a document and saw a success message, but it no longer appears in the application.
+        issue_kind: problem
+        product_area: portal
+        component: document_upload
+        root_cause: product_defect
+        resolution_code: fixed_by_engineering
+        kb_topics: [upload_limits]
+        weight: 2
+      - id: document_upload.replace
+        situation: They uploaded the wrong document by mistake and want to replace it.
+        issue_kind: question
+        product_area: portal
+        component: document_upload
+        root_cause: user_error
+        resolution_code: answered_from_kb
+        kb_topics: [document_replace]
+        weight: 1
+
+  payer_participation:
+    meaning: A plan's participation status compared with what a payer said.
+    verify: true
+    default_mode: draft
+    tools: [verify_requester, get_application_status, search_kb]
+    share: 0.06
+    request_type: credentialing_question
+    personas: {practitioner: 0.7, provider_admin: 0.3}
+    priority_mix: {P1: 0.08, P2: 0.50, P3: 0.42}
+    widget_eligible: true
+    secondary: [app_status, complaint]
+    scenarios:
+      - id: payer_participation.payer_says_out
+        situation: The health plan's provider services line told them they are not in network, but the portal shows them as active with that plan.
+        issue_kind: problem
+        product_area: payer_enrollment
+        component: status_tracking
+        root_cause: third_party
+        resolution_code: escalated
+        needs: {application: {plan_status: [effective]}}
+        kb_topics: [payer_participation]
+        weight: 3
+      - id: payer_participation.claims_denied
+        situation: Claims for their patients with one plan are being denied because the plan says their enrollment isn't active yet.
+        issue_kind: problem
+        product_area: payer_enrollment
+        component: status_tracking
+        root_cause: data_issue
+        resolution_code: data_corrected
+        needs: {application: {plan_status: [effective, approved]}}
+        kb_topics: [payer_participation, effective_dates]
+        weight: 2
+      - id: payer_participation.which_plans
+        situation: They want to know which health plans they are currently approved with.
+        issue_kind: question
+        product_area: payer_enrollment
+        component: status_tracking
+        root_cause: kb_gap
+        resolution_code: answered_from_data
+        needs: {application: {status: [approved, effective]}}
+        kb_topics: [payer_participation]
+        weight: 3
+      - id: payer_participation.date_mismatch
+        situation: The effective date a plan gave them differs from the one shown in the portal.
+        issue_kind: problem
+        product_area: payer_enrollment
+        component: status_tracking
+        root_cause: data_issue
+        resolution_code: data_corrected
+        needs: {application: {plan_status: [effective]}}
+        kb_topics: [effective_dates]
+        weight: 1
+
+  recredentialing:
+    meaning: Recredentialing notices, cycles and deadlines.
+    verify: true
+    default_mode: draft
+    tools: [verify_requester, get_application_status, search_kb]
+    share: 0.05
+    request_type: credentialing_question
+    personas: {practitioner: 0.7, provider_admin: 0.3}
+    priority_mix: {P1: 0.20, P2: 0.30, P3: 0.50}
+    widget_eligible: true
+    secondary: [caqh, app_status]
+    scenarios:
+      - id: recredentialing.notice
+        situation: They received a recredentialing notice and want to know what they need to do.
+        issue_kind: question
+        product_area: credentialing
+        component: notifications
+        root_cause: kb_gap
+        resolution_code: answered_from_kb
+        needs: {application: {status: [effective]}}
+        kb_topics: [recredentialing_cycle]
+        weight: 3
+      - id: recredentialing.already_done
+        situation: They received a recredentialing reminder even though they completed recredentialing a few months ago.
+        issue_kind: problem
+        product_area: credentialing
+        component: notifications
+        root_cause: product_defect
+        resolution_code: fixed_by_engineering
+        needs: {application: {status: [effective]}}
+        kb_topics: [recredentialing_cycle]
+        weight: 2
+      - id: recredentialing.cycle
+        situation: They ask how often recredentialing happens and whether it is the same for every plan.
+        issue_kind: question
+        product_area: credentialing
+        component: other
+        root_cause: kb_gap
+        resolution_code: answered_from_kb
+        needs: {application: {status: [effective, approved]}}
+        kb_topics: [recredentialing_cycle]
+        weight: 1
+      - id: recredentialing.document_late
+        situation: Recredentialing needs a document they can't get from their previous employer in time.
+        issue_kind: problem
+        product_area: credentialing
+        component: document_upload
+        root_cause: process_gap
+        resolution_code: escalated
+        needs: {application: {status: [effective]}}
+        kb_topics: [recredentialing_cycle]
+        weight: 1
+
+  demographic_update:
+    meaning: Address, practice or contact changes.
+    verify: false
+    default_mode: draft
+    tools: [search_kb]
+    share: 0.04
+    request_type: credentialing_question
+    personas: {practitioner: 0.5, provider_admin: 0.5}
+    priority_mix: {P2: 0.40, P3: 0.60}
+    widget_eligible: false
+    secondary: [payer_participation]
+    scenarios:
+      - id: demographic_update.new_address
+        situation: They moved to a new practice location and need to update their address.
+        issue_kind: question
+        product_area: provider_data
+        component: application_form
+        root_cause: kb_gap
+        resolution_code: answered_from_kb
+        kb_topics: [demographic_changes]
+        weight: 3
+      - id: demographic_update.directory_stale
+        situation: They changed their phone number in the portal weeks ago, but a health plan's directory still shows the old one.
+        issue_kind: problem
+        product_area: provider_data
+        component: other
+        root_cause: third_party
+        resolution_code: escalated
+        kb_topics: [demographic_changes]
+        weight: 2
+      - id: demographic_update.name_change
+        situation: They changed their last name and need their records updated everywhere.
+        issue_kind: question
+        product_area: provider_data
+        component: application_form
+        root_cause: process_gap
+        resolution_code: process_change
+        kb_topics: [name_change]
+        weight: 1
+
+  roster_error:
+    meaning: A client's roster file was rejected.
+    verify: false
+    default_mode: draft
+    tools: [search_kb, get_customer_context]
+    share: 0.04
+    request_type: roster_issue
+    personas: {client_ops: 1.0}
+    priority_mix: {P1: 0.30, P2: 0.70}
+    widget_eligible: false
+    secondary: [complaint]
+    scenarios:
+      - id: roster_error.column_rejected
+        situation: Their monthly roster file was rejected with a validation error about a column they believe is filled in correctly.
+        issue_kind: problem
+        product_area: roster
+        component: roster_validation
+        root_cause: kb_gap
+        resolution_code: answered_from_kb
+        kb_topics: [roster_format]
+        weight: 3
+      - id: roster_error.partial_load
+        situation: Only part of their roster loaded, and some providers are missing from the system after the upload.
+        issue_kind: problem
+        product_area: roster
+        component: roster_validation
+        root_cause: product_defect
+        resolution_code: fixed_by_engineering
+        kb_topics: [roster_validation]
+        weight: 2
+      - id: roster_error.date_format
+        situation: The roster was rejected because of a date format, and they want the exact format expected.
+        issue_kind: problem
+        product_area: roster
+        component: roster_validation
+        root_cause: user_error
+        resolution_code: answered_from_kb
+        kb_topics: [roster_format]
+        weight: 2
+      - id: roster_error.false_duplicates
+        situation: The validation report flags providers as duplicates when they are really the same provider at different locations.
+        issue_kind: problem
+        product_area: roster
+        component: roster_validation
+        root_cause: process_gap
+        resolution_code: process_change
+        kb_topics: [roster_validation]
+        weight: 1
+
+  api_integration:
+    meaning: API errors, webhooks.
+    verify: false
+    default_mode: draft
+    tools: [search_kb, get_customer_context]
+    share: 0.03
+    request_type: api_integration
+    personas: {api_developer: 1.0}
+    priority_mix: {P0: 0.08, P1: 0.25, P2: 0.45, P3: 0.22}
+    widget_eligible: false
+    secondary: [complaint]
+    scenarios:
+      - id: api_integration.auth_errors
+        situation: Their API calls started returning authorization errors right after they rotated their credentials.
+        issue_kind: problem
+        product_area: platform_api
+        component: api_auth
+        root_cause: user_error
+        resolution_code: answered_from_kb
+        kb_topics: [api_authentication]
+        weight: 3
+      - id: api_integration.webhooks_stopped
+        situation: They stopped receiving status-change webhooks yesterday and nothing changed on their side.
+        issue_kind: problem
+        product_area: platform_api
+        component: webhooks
+        root_cause: product_defect
+        resolution_code: fixed_by_engineering
+        kb_topics: [webhooks]
+        weight: 2
+      - id: api_integration.rate_limits
+        situation: They get rate-limit responses during a nightly sync and want to know the documented limits.
+        issue_kind: question
+        product_area: platform_api
+        component: api_auth
+        root_cause: kb_gap
+        resolution_code: answered_from_kb
+        kb_topics: [api_rate_limits]
+        weight: 2
+      - id: api_integration.webhook_signature
+        situation: They want to know how to verify that webhook calls really come from the platform.
+        issue_kind: question
+        product_area: platform_api
+        component: webhooks
+        root_cause: kb_gap
+        resolution_code: answered_from_kb
+        kb_topics: [webhooks]
+        weight: 1
+      - id: api_integration.all_requests_failing
+        situation: Every API request has been failing with server errors for the last hour, and they have heard other health plans see the same thing.
+        issue_kind: problem
+        product_area: platform_api
+        component: other
+        root_cause: product_defect
+        resolution_code: fixed_by_engineering
+        p0_route: outage
+        kb_topics: []
+        weight: 1
+
+  complaint:
+    meaning: Frustration, delays, service failure.
+    verify: false
+    default_mode: escalate
+    tools: [get_customer_context]
+    share: 0.05
+    request_type: other
+    personas: {practitioner: 0.5, provider_admin: 0.3, client_ops: 0.2}
+    priority_mix: {P0: 0.025, P1: 0.15, P2: 0.825}
+    widget_eligible: false
+    secondary: [app_status, missing_info]
+    scenarios:
+      - id: complaint.too_slow
+        situation: Credentialing is taking far longer than they were told and nobody has kept them updated.
+        issue_kind: problem
+        product_area: credentialing
+        component: status_tracking
+        root_cause: process_gap
+        resolution_code: escalated
+        kb_topics: []
+        weight: 3
+      - id: complaint.different_answers
+        situation: They have contacted support several times and keep getting different answers.
+        issue_kind: problem
+        product_area: credentialing
+        component: other
+        root_cause: process_gap
+        resolution_code: escalated
+        kb_topics: []
+        weight: 2
+      - id: complaint.losing_income
+        situation: They can't see a plan's patients because enrollment is delayed, and they are losing income.
+        issue_kind: problem
+        product_area: payer_enrollment
+        component: status_tracking
+        root_cause: process_gap
+        resolution_code: escalated
+        personas: [practitioner, provider_admin]
+        kb_topics: []
+        weight: 2
+      - id: complaint.roster_backlog
+        situation: Their organization's provider updates have been sitting unprocessed for weeks and their own members are complaining.
+        issue_kind: problem
+        product_area: roster
+        component: roster_validation
+        root_cause: process_gap
+        resolution_code: escalated
+        personas: [client_ops]
+        kb_topics: []
+        weight: 2
+      - id: complaint.info_sent_to_wrong_office
+        situation: Their personal information was emailed to another practice by mistake.
+        issue_kind: problem
+        product_area: provider_data
+        component: notifications
+        root_cause: process_gap
+        resolution_code: escalated
+        p0_route: exposure
+        kb_topics: []
+        weight: 1
+
+  legal_privacy:
+    meaning: Legal threats, data deletion, privacy.
+    verify: false
+    default_mode: escalate
+    tools: []
+    share: 0.01
+    request_type: other
+    personas: {practitioner: 0.6, client_ops: 0.2, unknown: 0.2}
+    priority_mix: {P0: 0.25, P2: 0.50, P3: 0.25}
+    widget_eligible: false
+    secondary: [complaint]
+    scenarios:
+      - id: legal_privacy.delete_my_data
+        situation: They want all of their personal data deleted from the platform.
+        issue_kind: question
+        product_area: provider_data
+        component: other
+        root_cause: unknown
+        resolution_code: escalated
+        kb_topics: [privacy_requests]
+        weight: 2
+      - id: legal_privacy.who_has_access
+        situation: They ask which organizations can see their data and how it is used.
+        issue_kind: question
+        product_area: provider_data
+        component: other
+        root_cause: kb_gap
+        resolution_code: escalated
+        kb_topics: [privacy_requests]
+        weight: 1
+      - id: legal_privacy.attorney
+        situation: They say their attorney will get involved because of a credentialing decision they think was unfair.
+        issue_kind: problem
+        product_area: credentialing
+        component: other
+        root_cause: process_gap
+        resolution_code: escalated
+        kb_topics: []
+        weight: 2
+      - id: legal_privacy.account_breach
+        situation: They believe someone signed in to their account and looked at their information without permission.
+        issue_kind: problem
+        product_area: portal
+        component: sign_in
+        root_cause: unknown
+        resolution_code: escalated
+        p0_route: exposure
+        kb_topics: []
+        weight: 1
+
+  other:
+    meaning: Unclear or out of scope.
+    verify: false
+    default_mode: draft
+    tools: [search_kb]
+    share: 0.02
+    request_type: other
+    personas: {practitioner: 0.4, provider_admin: 0.2, client_ops: 0.1, unknown: 0.3}
+    priority_mix: {P2: 0.30, P3: 0.70}
+    widget_eligible: false
+    secondary: [portal_access]
+    scenarios:
+      - id: other.hospital_privileges
+        situation: They ask whether the company also handles hospital privileges, which the portal doesn't cover.
+        issue_kind: question
+        product_area: credentialing
+        component: other
+        root_cause: kb_gap
+        resolution_code: answered_from_kb
+        personas: [practitioner, provider_admin]
+        kb_topics: []
+        weight: 2
+      - id: other.something_broken
+        situation: A very short, unclear message saying something isn't working, without saying what.
+        issue_kind: problem
+        product_area: portal
+        component: other
+        root_cause: unknown
+        resolution_code: no_response
+        kb_topics: []
+        weight: 2
+      - id: other.vendor_pitch
+        situation: A sales pitch from a vendor offering marketing services to the support team.
+        issue_kind: question
+        product_area: portal
+        component: other
+        root_cause: unknown
+        resolution_code: no_response
+        personas: [unknown]
+        kb_topics: []
+        weight: 1
+      - id: other.license_renewal
+        situation: They ask how to renew a state medical license through the platform.
+        issue_kind: question
+        product_area: licensing
+        component: other
+        root_cause: kb_gap
+        resolution_code: answered_from_kb
+        personas: [practitioner, provider_admin]
+        kb_topics: [license_renewal]
+        weight: 1
+      - id: other.monitoring_alert
+        situation: They received an alert that one of their network providers has a license expiring soon and want to know what they should do with it.
+        issue_kind: question
+        product_area: monitoring
+        component: notifications
+        root_cause: kb_gap
+        resolution_code: answered_from_kb
+        personas: [client_ops]
+        kb_topics: [monitoring_alerts]
+        weight: 1
