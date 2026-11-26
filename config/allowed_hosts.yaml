@@ -16,6 +16,9 @@ suffixes:
   - hub.docker.com
   - docs.astral.sh
   - openai.com
+  # Atlassian's public documentation (never a JSM site URL: those stay in .env)
+  - developer.atlassian.com
+  - support.atlassian.com
   # public NPI registry API and CMS check-digit spec (seeds/npi.py; synthetic NPIs only)
   - npiregistry.cms.hhs.gov
   - cms.gov

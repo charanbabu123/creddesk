@@ -1,0 +1,50 @@
+# Fields CredDesk may write in the dedicated sandbox JSM project (CLAUDE.md rule 5; SPEC §3, §10).
+# Phase 1: the bootstrap (`python -m app.integrations.jsm.bootstrap`) creates the custom fields below.
+# Phase 3 adds the write rules (allowed values only, human-set values never overwritten,
+# idempotency) and reads option ids from config/jsm_mapping.yaml.
+#
+# Names are distinctive so JQL can use them without clashing with Jira's own fields
+# (for example "Product component", not "Component").
+version: 1
+
+custom_fields:
+  - key: product_area
+    name: Product area
+    type: select
+    values_from: schema:product_area
+  - key: intent
+    name: Request intent
+    type: select
+    values_from: schema:intent
+  - key: persona
+    name: Requester persona
+    type: select
+    values_from: schema:persona
+  - key: component
+    name: Product component
+    type: select
+    values_from: schema:component
+  - key: root_cause
+    name: Root cause
+    type: select
+    values_from: schema:root_cause
+  - key: resolution_code
+    name: Resolution code
+    type: select
+    values_from: schema:resolution_code
+  - key: customer_tier
+    name: Customer tier
+    type: select
+    values_from: schema:customer_tier
+  - key: ai_mode
+    name: AI mode
+    type: select
+    values: [auto, draft, escalate]
+  - key: ai_confidence
+    name: AI confidence
+    type: number
+
+# Native fields CredDesk may write.
+native:
+  priority: {P0: Highest, P1: High, P2: Medium, P3: Low}
+  labels: [p0-suggested, needs-human-triage, channel-widget, human-requested]
