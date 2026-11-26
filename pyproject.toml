@@ -6,6 +6,7 @@ readme = "CLAUDE.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.14",
+    "faker>=30",
     "fastapi>=0.115",
     "fastembed>=0.5",
     "httpx>=0.28",
@@ -14,7 +15,9 @@ dependencies = [
     "pydantic>=2.10",
     "pydantic-settings>=2.7",
     "pyyaml>=6.0",
+    "scikit-learn>=1.5",
     "sqlalchemy>=2.0.36",
+    "tzdata>=2024.1",
     "uvicorn[standard]>=0.32",
 ]
 

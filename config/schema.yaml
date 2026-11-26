@@ -1,0 +1,328 @@
+# CredDesk classification schema (SPEC §3, §4): the source of truth for every field value.
+# A field exists only if it drives routing, an SLA, analytics or product feedback.
+# Changing anything in this file bumps `schema_version`, updates config/schema.lock.json
+# (`uv run python -m app.agent.schemas --update-lock`) and requires a fast eval run.
+schema_version: 1
+
+fields:
+  request_type:
+    number: 1
+    description: What the customer is asking for, as JSM's request type.
+    set_when: intake
+    set_by: The customer's portal choice; AI pre-fills it for email tickets.
+    jsm: native request type
+    values:
+      application_status:
+        definition: Where an application stands, what is missing from it, or what a status means.
+      credentialing_question:
+        definition: How credentialing works, including CAQH, recredentialing, payer participation and provider data changes.
+      portal_access:
+        definition: Signing up, invitations, verification emails, passwords and who can do what in the portal.
+      roster_issue:
+        definition: A client's roster file was rejected or loaded incorrectly.
+      api_integration:
+        definition: Errors or unexpected behavior from the platform API or webhooks.
+      other:
+        definition: Anything else, including complaints and legal or privacy requests.
+
+  product_area:
+    number: 2
+    description: The part of the platform the ticket is about.
+    set_when: intake
+    set_by: AI; the agent confirms.
+    jsm: custom select
+    values:
+      credentialing:
+        definition: Credentialing applications, primary-source verification and committee review.
+      licensing:
+        definition: State licenses, including applications, renewals and license verification.
+      monitoring:
+        definition: Ongoing monitoring of sanctions, exclusions and expirations, and its alerts.
+      payer_enrollment:
+        definition: Enrollment and participation with specific health plans.
+      provider_data:
+        definition: Provider demographic and practice data such as addresses, contacts and specialties.
+      roster:
+        definition: Client roster files, including submission, validation and loading.
+      platform_api:
+        definition: The platform API and webhooks that client engineers integrate with.
+      portal:
+        definition: The provider portal itself, including accounts, sign-in, navigation and uploads.
+
+  intent:
+    number: 3
+    description: What the requester wants (see seeds/taxonomy.yaml for verification, mode and tools).
+    set_when: intake
+    set_by: AI; the agent confirms.
+    jsm: custom select
+    values:
+      app_status:
+        definition: Where is my application.
+      missing_info:
+        definition: What is missing, or why the application says "missing information".
+      portal_access:
+        definition: Sign-up, invite links, verification emails and password resets.
+      admin_vs_practitioner:
+        definition: Office admins can fill in applications but not submit them, and email linking.
+      caqh:
+        definition: CAQH ID and attestation questions.
+      document_upload:
+        definition: Upload failures and file formats.
+      payer_participation:
+        definition: A plan's participation status compared with what a payer said.
+      recredentialing:
+        definition: Recredentialing notices, cycles and deadlines.
+      demographic_update:
+        definition: Changes to an address, practice or contact details.
+      roster_error:
+        definition: A client roster file was rejected.
+      api_integration:
+        definition: API errors and webhooks.
+      complaint:
+        definition: Frustration, delays or a service failure.
+      legal_privacy:
+        definition: Legal threats, data deletion or privacy requests.
+      other:
+        definition: Unclear or out of scope.
+
+  persona:
+    number: 4
+    description: Who is asking.
+    set_when: intake
+    set_by: AI plus the CRM.
+    jsm: custom select
+    values:
+      practitioner:
+        definition: A clinician who is applying for or holds credentials and owns their application.
+      provider_admin:
+        definition: Office staff who fill in applications for several practitioners but cannot submit them.
+      client_ops:
+        definition: Health-plan staff who manage rosters, reports and monitoring alerts.
+      api_developer:
+        definition: A client engineer integrating with the platform API or webhooks.
+      unknown:
+        definition: The requester's role can't be told from the ticket.
+
+  priority:
+    number: 5
+    description: >-
+      Urgency, computed by app/agent/priority.py from AI-extracted priority facts plus the customer
+      tier. The LLM never outputs a priority, and P0 needs a person. Goals are illustrative
+      assumptions.
+    set_when: intake
+    set_by: Rules from AI-extracted facts; P0 needs a human.
+    jsm: native priority
+    values:
+      P0:
+        definition: A platform-wide outage, a data exposure or a security incident.
+        first_response_goal: 30 min
+        resolution_goal: 4 h
+      P1:
+        definition: A client's critical workflow is blocked, or a provider deadline is at risk within 48 hours.
+        first_response_goal: 1 h
+        resolution_goal: 1 business day
+      P2:
+        definition: One provider or application is affected, and a workaround exists.
+        first_response_goal: 4 business hours
+        resolution_goal: 3 business days
+      P3:
+        definition: A how-to question or a request.
+        first_response_goal: 1 business day
+        resolution_goal: 5 business days
+
+  customer_tier:
+    number: 6
+    description: The requester's contract tier, from a CRM lookup and never from AI.
+    set_when: intake
+    set_by: CRM lookup, never AI.
+    jsm: custom select
+    values:
+      enterprise:
+        definition: A large health-plan client with an enterprise contract.
+      mid_market:
+        definition: A mid-sized health-plan client.
+      standard:
+        definition: A health-plan client on the standard contract.
+      provider_self_serve:
+        definition: Practitioners and their office staff, who use the portal without a client contract.
+
+  channel:
+    number: 7
+    description: Where the ticket came from, recorded by the system and never by AI.
+    set_when: intake
+    set_by: The system, never AI.
+    jsm: stored by CredDesk (widget tickets also get the label channel-widget)
+    values:
+      widget:
+        definition: Escalated from the help widget in the provider portal.
+      portal:
+        definition: Raised through the JSM customer portal.
+      email:
+        definition: Sent by email to the service desk.
+      api:
+        definition: Created by a client system through the API.
+
+  component:
+    number: 8
+    description: The product component involved.
+    set_when: intake
+    set_by: AI; the agent confirms.
+    jsm: custom select
+    values:
+      application_form:
+        definition: The credentialing application form and its sections.
+      status_tracking:
+        definition: Application and per-plan status pages and status history.
+      document_upload:
+        definition: Uploading and reviewing supporting documents.
+      sign_in:
+        definition: Accounts, invitations, verification emails, passwords and sign-in.
+      caqh_sync:
+        definition: Importing and refreshing data from CAQH ProView.
+      roster_validation:
+        definition: Validating and loading client roster files.
+      api_auth:
+        definition: API credentials, tokens and authorization errors.
+      webhooks:
+        definition: Webhook subscriptions and deliveries.
+      notifications:
+        definition: Emails and in-portal notices sent to providers and clients.
+      other:
+        definition: None of the above.
+
+  root_cause:
+    number: 9
+    description: Why the ticket happened, set at resolution. The test questions are used in prompts and agent guidance.
+    set_when: resolution
+    set_by: AI suggests; the agent confirms.
+    jsm: custom select
+    values:
+      product_defect:
+        definition: A bug or misconfiguration in the platform.
+        test_question: Would a code or configuration change in the platform have prevented it?
+      process_gap:
+        definition: How we work or communicate let the requester down.
+        test_question: Would a change in how we work or communicate (policy, outreach, workflow) have prevented it?
+      kb_gap:
+        definition: The answer was missing from the knowledge base, or hard to find.
+        test_question: Would a correct, findable article have prevented it?
+      user_error:
+        definition: The product and docs were adequate, and the user made a mistake.
+        test_question: Were product and docs adequate, and the user made a mistake?
+      data_issue:
+        definition: Data was wrong or stale (ours, a client's, or a primary source's).
+        test_question: Was data wrong or stale (ours, a client's, or a primary source's)?
+      third_party:
+        definition: An external system caused it (a payer, CAQH, a state board).
+        test_question: Was it caused by an external system (payer, CAQH, a state board)?
+      unknown:
+        definition: There is not enough information to tell.
+
+  resolution_code:
+    number: 10
+    description: How the ticket was resolved, set at resolution.
+    set_when: resolution
+    set_by: AI suggests; the agent confirms.
+    jsm: custom select
+    values:
+      answered_from_kb:
+        definition: Answered with knowledge-base content.
+      answered_from_data:
+        definition: Answered with the requester's own application data.
+      fixed_by_engineering:
+        definition: Engineering fixed a defect.
+      process_change:
+        definition: A process or communication change resolved it.
+      data_corrected:
+        definition: Wrong data was corrected.
+      duplicate:
+        definition: The same issue was already tracked in another ticket.
+      no_response:
+        definition: Closed after the requester stopped responding.
+      escalated:
+        definition: Handed to another team or a specialist.
+
+# Enums that are not JSM fields.
+enums:
+  sentiment:
+    positive: Pleased or thankful.
+    neutral: Matter-of-fact.
+    negative: Frustrated or unhappy.
+    very_negative: Angry, threatening to leave, or describing serious harm.
+  issue_kind:
+    question: Asks how something works or for information.
+    problem: Something is broken, blocked, wrong or delayed.
+  scope:
+    one_provider: One practitioner or one application is affected.
+    one_client: One health-plan client's users or data are affected.
+    many_clients: Several clients, or the whole platform, are affected.
+
+# Priority facts: the only priority-related output the LLM produces (SPEC §4).
+priority_facts:
+  issue_kind:
+    type: enum
+    enum: issue_kind
+    description: Whether the ticket asks a question or reports a problem.
+  workflow_blocked:
+    type: bool
+    description: >-
+      The requester cannot continue a task they need to do (submit, sign in, load a roster, receive
+      webhooks) and has no workaround.
+  scope:
+    type: enum
+    enum: scope
+    description: Who is affected.
+  deadline_within_48h:
+    type: bool
+    description: >-
+      A dated provider deadline (a start date, an attestation, recredentialing, a payer cutoff) falls
+      within the next 48 hours and is at risk.
+  security_or_data_exposure:
+    type: bool
+    description: >-
+      Someone can see data they shouldn't, credentials leaked, or the requester suspects a breach or
+      an account compromise.
+  outage_language:
+    type: bool
+    description: The requester describes the platform or a feature as down or unavailable.
+
+# Priority rule table, approved by the owner on 2026-11-26 (ADR-000 R14). First match wins.
+# Each rule matches when any entry of `when_any` matches; an entry matches when all of its
+# conditions hold. A condition's value is a bool, a value, or a list of allowed values. Condition
+# keys are priority facts or `customer_tier`.
+priority_rules:
+  - id: R1
+    description: Security or data exposure, or outage language affecting many clients.
+    when_any:
+      - security_or_data_exposure: true
+      - outage_language: true
+        scope: many_clients
+    level: P0
+  - id: R2
+    description: A client-wide blocked workflow, or a provider deadline within 48 hours.
+    when_any:
+      - workflow_blocked: true
+        scope: [one_client, many_clients]
+      - deadline_within_48h: true
+    level: P1
+  - id: R3
+    description: A blocked workflow for an enterprise account.
+    when_any:
+      - workflow_blocked: true
+        customer_tier: enterprise
+    level: P1
+  - id: R4
+    description: A problem.
+    when_any:
+      - issue_kind: problem
+    level: P2
+  - id: R5
+    description: Otherwise (a question).
+    otherwise: true
+    level: P3
+
+# P0 is never set automatically (SPEC §4, CLAUDE.md rule 6).
+p0_policy:
+  applied_level: P1
+  label: p0-suggested
+  alert: true
