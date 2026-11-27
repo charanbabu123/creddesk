@@ -61,7 +61,12 @@ export function Portal() {
       .catch(() => setError("The help widget is unavailable right now."));
   }, []);
 
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [messages, stage]);
+  // Block body on purpose: an effect must return nothing or a cleanup function, and current
+  // Chrome returns a Promise from scrollIntoView(). Returning it made React call the Promise as a
+  // cleanup on the next update, which crashed the whole page (blank screen after "Send").
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, stage]);
 
   const add = (m: Message) => setMessages((prev) => [...prev, m]);
 

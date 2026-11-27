@@ -44,6 +44,11 @@ suffixes:
   # public NPI registry API and CMS check-digit spec (seeds/npi.py; synthetic NPIs only)
   - npiregistry.cms.hhs.gov
   - cms.gov
+  # Swagger UI / ReDoc pages (app/api/docs.py): FastAPI and CSP docs cited, and the public npm
+  # CDN the pages load their bundles from (allowed in those pages' CSP only)
+  - fastapi.tiangolo.com
+  - w3.org
+  - cdn.jsdelivr.net
   # package registries (lockfiles)
   - pypi.org
   - files.pythonhosted.org

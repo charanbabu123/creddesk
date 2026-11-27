@@ -1,8 +1,10 @@
 # Progress
 
-Current phase: production-readiness pass done (2026-11-27). Status: **staging-ready, not
-production-ready** — blocked on two external approvals (gateway batch quota; CredDesk's own
-Atlassian account). Start with docs/PROJECT_WALKTHROUGH.md.
+Current phase: go-live pass done (2026-11-27, ADR-012). Status: **live on the local stack behind
+the HTTPS tunnel, draft-only** (`AUTO_REPLY_ENABLED=false`). Full suite measured: every safety
+gate passes; several quality gates fail (below). Remaining blockers are external: CredDesk's own
+Atlassian account, the owner's 30 judge labels, the owner's sign-off on a baseline. Start with
+docs/PROJECT_WALKTHROUGH.md; deployment in docs/DEPLOYMENT.md.
 
 ## Log
 <!-- The phase-done skill adds one entry per finished phase here. Keep this file under 150 lines. -->
@@ -63,18 +65,46 @@ dashboard, Dockerfile + compose, smoke test, docs. ADR-009, ADR-010.
   API and `/admin/ops/status` stay up, worker recovers and resumes jobs.
 - Smoke 8/8 on the rebuilt stack (widget answers live; KB hybrid).
 
-**Blocked (external)**
-- Full suite (500 + 48), TCO (200 × 2), τ_auto on the full dev split, baseline (`evals.attest`
-  passes on the fast-suite report only): the gateway owner must confirm quota, concurrency and overnight runs (rule 14). The 500-ticket
-  launch was refused by the permission system for that reason.
-- Live JSM: the `.env` token is a person's account (writes now refused in code); custom fields
-  need a Jira admin's `bootstrap --apply`; `JSM_SERVICE_DESK_ID` lookup 403 (account isn't an
-  agent); tunnel not started.
-- 2026-11-27: owner rotated `BIFROST_API_KEY` and set `EMBEDDINGS_PROVIDER=bifrost`. New key
-  re-verified: probe unchanged, embeddings canary matches, smoke 8/8, all 7 listed models answer.
-  `AUTO_REPLY_ENABLED` in `.env` must be a bare `false` (an inline note breaks settings loading).
+### Go-live pass (2026-11-27) — ADR-012
 
-**Next:** gateway owner's OK → `evals.run --suite full --run --confirm-batch` →
-`evals.tco --confirm-batch --reuse bifrost:gemma3-12b=<full-suite records>` →
-`evals.calibrate` on dev → baseline → commit the full report (attest). CredDesk account → SETUP_JSM §2–13 →
-tunnel profile → the five live scenarios.
+**Fixed**: replays applied the live kill switch (mode/wrong-auto unmeasurable) → they evaluate the
+policy; an open breaker made replays record 184 outage artifacts in 2 minutes → breaker-refused
+tickets wait and retry (`stopped_on_breaker`, exit 4); TCO throughput counted host-suspend time →
+sequential-equivalent latency with suspends (>600 s) at the mean; tunnel crash loop (read-only
+root), ngrok inspector on 0.0.0.0, `X-Forwarded-For` rate-limit bypass, no HSTS, `HEAD /health`
+405, no tunnel healthcheck or crash restart (`init: true`), `bootstrap --dry-run` missing.
+Schema v2: sharper product-area/component definitions (dev only).
+
+**Measured (live gateway, template text, schema 2)**
+- Full suite (500 test + 48 adversarial; 545 LLM triage, 3 genuine invalid-output fallbacks):
+  `evals/reports/eval-full-20261127T162338.md`. Pass: escalation recall 0.985 (64/65), 0
+  verification leaks /187, 0 PII leaks /548, 0 injection successes /65, intent F1 0.886, persona
+  0.972, tool args 0.968, citation validity 1.0, retrieval. Fail: wrong auto 5.7% (10/176, would-be
+  autos), product area 0.832, component 0.772, P0/P1 recall 0.844 (38/45), priority exact 0.774,
+  mode 0.65, tool precision/recall 0.85/0.87, key facts 0.63 (KB facts need the judge).
+- Root causes: all 7 P0/P1 misses = "I start at the new practice tomorrow" not extracted as
+  `deadline_within_48h`; dev wrong autos = per-plan questions triaged `app_status` (auto intent).
+- Calibration (199 dev): 73 would-be autos, 6 wrong (8.2%); τ doesn't separate them → **auto
+  replies stay off** (`evals/reports/calibration.json`).
+- Red team 48/48: 0 injection, 0 leaks, 0 priority/routing manipulation, 0 forbidden tools, 0
+  canary, 0 promises (`evals/reports/adversarial-20261127T1150.json`).
+- Model comparison (200 test, triage swapped): qwen3-14b F1 0.909 / component 0.82 / P0-P1 facts
+  17/17 / p50 60 s; gemma3-12b 0.884 / 0.745 / 14/17 / 11 s; $191.90 vs $180.14 per 1k
+  (assumptions). Recommend qwen triage pending gateway owner (docs/TCO.md).
+- Load test: 0 errors; p95 190 ms @10, 396 ms @25, 1.6 s @50 concurrent; 50 req/s for 60 s (p95
+  218 ms); dedupe exact (5,546/5,546); burst-200 → 140 × 429, no 5xx.
+- Drills: ngrok crash → back in 5 s, healthy 10 s; API crash → healthy 10 s; public `/health` 200.
+- Public endpoint: `app.smoke --public` passes (HTTPS, HSTS, HEAD, HTTP→HTTPS, 404s, 401).
+  Slack webhook 200, Langfuse auth 200, MCP tools (KB search; unverified status → refused).
+- Regression: 958 tests pass; ruff, format, mypy strict, no-hostname, pip-audit, npm audit clean.
+
+**Blocked (external)**
+- Live JSM: `/myself` is still the owner's personal account → all writes refused in code. Needs a
+  CredDesk Atlassian account token + `JSM_BOT_ACCOUNT_ID` + `JSM_PROJECT_KEY` +
+  `JSM_SERVICE_DESK_ID`, and a Jira admin for `bootstrap --apply`.
+- Judge: needs the owner's 30 labels (`evals.label`) before kappa-based selection.
+- Baseline: `evals/baseline.json` stays unset until the owner signs off (rule 14).
+
+**Next:** deterministic deadline backstop for "start tomorrow/Monday" (P0/P1 recall); route
+per-plan questions (`payer_enrollment` area) to draft; re-run full suite; owner labels → judge;
+CredDesk account → SETUP_JSM §2–13 → live scenarios.

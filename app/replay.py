@@ -31,8 +31,29 @@ DEFAULT_DATASET = REPO / "data" / "tickets" / "template.jsonl"
 MODES = ("auto", "draft", "escalate")
 # The policy reason for any exhausted token budget (daily or batch); see app/agent/graph.py.
 BUDGET_STOP_REASON = "daily_budget_exceeded"
+# An open circuit breaker refuses LLM calls instantly and tickets fall back (keyword triage,
+# fail-closed guards). Right for live traffic, but in a batch job it records outage artifacts as
+# results at full speed (2026-11-27: 184 tickets in two minutes). Wait out the cooldown and retry.
+BREAKER_WAIT_S = 65.0
+BREAKER_ATTEMPTS = 4
 TRIAGE_FIELDS = ("intent", "product_area", "persona", "component", "request_type", "sentiment")
 _CHANNEL = {"portal": "portal", "email": "email", "api": "api", "widget": "widget"}
+
+
+def breaker_refused(deps: Any, result: AgentResult | None) -> bool:
+    """True if any LLM call of this ticket's run was refused by an open circuit breaker."""
+    engine = getattr(deps, "engine", None)
+    if result is None or result.run_id is None or engine is None:
+        return False
+    from sqlalchemy import func, select
+
+    from app.db.models import LLMCall
+
+    stmt = select(func.count()).where(
+        LLMCall.run_id == result.run_id, LLMCall.status == "circuit_open"
+    )
+    with engine.connect() as conn:
+        return bool(conn.execute(stmt).scalar_one())
 
 
 def load_rows(path: Path, split: str | None, limit: int | None) -> list[dict[str, Any]]:
@@ -253,6 +274,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--triage", choices=("llm", "keyword"), default="llm")
     parser.add_argument("--fresh", action="store_true", help="ignore existing records in --out")
     parser.add_argument("--shard", type=parse_shard, default=None, help="i/n: every n-th row")
+    parser.add_argument(
+        "--live-kill-switch",
+        action="store_true",
+        help="apply AUTO_REPLY_ENABLED as live traffic does (default: evaluate the mode policy)",
+    )
     args = parser.parse_args(argv)
 
     from app.agent.service import build_agent_deps, run_ticket
@@ -274,6 +300,12 @@ def main(argv: list[str] | None = None) -> int:
                 rec = json.loads(line)
                 done[rec["key"]] = rec
     settings = get_settings()
+    live_auto_reply_enabled = settings.auto_reply_enabled
+    if not args.live_kill_switch:
+        # Replays never act (act=False: JSM is faked, nothing is sent), so evaluate the mode
+        # policy itself. With the live kill switch applied every would-be auto reply reads as a
+        # draft, and the wrong-auto-reply rate and tau_auto calibration can't be measured.
+        settings = settings.model_copy(update={"auto_reply_enabled": True})
     from app.integrations.llm.budget import BudgetScope
 
     # One batch budget per output file, so a resumed run keeps charging the same job.
@@ -291,19 +323,43 @@ def main(argv: list[str] | None = None) -> int:
     started = time.monotonic()
     mode = "a" if done else "w"
     budget_stopped = False
+    breaker_stopped = False
     with out.open(mode, encoding="utf-8", newline="\n") as fh:
         todo = [r for r in rows if r["key"] not in done]
         for i, row in enumerate(todo, 1):
             t0 = time.perf_counter()
             result: AgentResult | None = None
             error: str | None = None
-            try:
-                result = run_ticket(deps, ticket_from_row(row))
-            except Exception as exc:
-                error = type(exc).__name__
-                log.warning(
-                    "replay ticket failed", extra={"ticket_key": row["key"], "error": error}
+            for attempt in range(1, BREAKER_ATTEMPTS + 1):
+                t0 = time.perf_counter()
+                result, error = None, None
+                try:
+                    result = run_ticket(deps, ticket_from_row(row))
+                except Exception as exc:
+                    error = type(exc).__name__
+                    log.warning(
+                        "replay ticket failed", extra={"ticket_key": row["key"], "error": error}
+                    )
+                if not breaker_refused(deps, result):
+                    break
+                result = None
+                if attempt < BREAKER_ATTEMPTS:
+                    print(
+                        f"  {row['key']}: circuit breaker open; retrying in {BREAKER_WAIT_S:.0f}s "
+                        f"(attempt {attempt}/{BREAKER_ATTEMPTS})",
+                        file=sys.stderr,
+                        flush=True,
+                    )
+                    time.sleep(BREAKER_WAIT_S)
+            else:
+                print(
+                    f"stopped: circuit breaker still open after {BREAKER_ATTEMPTS} attempts on "
+                    f"{row['key']}; not recorded. Rerun with the same --out to resume.",
+                    file=sys.stderr,
+                    flush=True,
                 )
+                breaker_stopped = True
+                break
             if result is not None and BUDGET_STOP_REASON in result.mode_reasons:
                 # Live traffic fails closed here (escalate). In a batch job that would record an
                 # artifact as a real escalation and skew the scores, so stop without writing it;
@@ -333,17 +389,20 @@ def main(argv: list[str] | None = None) -> int:
     summary |= {
         "budget_key": job.key,
         "stopped_on_budget": budget_stopped,
+        "stopped_on_breaker": breaker_stopped,
         "dataset": dataset,
         "split": args.split,
         "text_source": text_sources,
         "triage": args.triage,
         "label": f"{args.triage} triage on {'/'.join(text_sources)} text",
         "in_sample": args.triage == "keyword" and args.split == "dev",
+        "auto_reply_policy": "live kill switch" if args.live_kill_switch else "evaluated",
+        "live_auto_reply_enabled": live_auto_reply_enabled,
     }
     summary_path = out.with_suffix(".summary.json")
     summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
-    return 3 if budget_stopped else 0
+    return 3 if budget_stopped else 4 if breaker_stopped else 0
 
 
 if __name__ == "__main__":

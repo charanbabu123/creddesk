@@ -1,16 +1,31 @@
-# Model comparison and cost (TCO) — v1, 2026-11-27
+# Model comparison and cost (TCO) — v2, 2026-11-27
 
 Both models run on a self-hosted OpenAI-compatible gateway (vLLM) whose GPUs are shared with production
 systems. There is no per-token price: cost per ticket is a share of GPU time computed from measured
 throughput, plus operations time. Every input marked **assumption** comes from `config/pricing.yaml` and
 is editable on the dashboard's Methodology page.
 
-**Status: the accuracy comparison has NOT RUN.** The gateway's chat models have been unavailable for
-CredDesk's calls since the afternoon of 2026-11-26 (gemma3-12b returns 400 on every call; qwen3-14b
-answers but reports about 16,000 prompt tokens per call and takes about 30 s; re-checked 2026-11-27).
-The comparison is also a batch job that waits for the owner's go-ahead and the gateway owner's
-confirmation of quota, concurrency and overnight runs (CLAUDE.md rule 14).
-`evals/reports/tco_latest.json` records `status: not_run`.
+**Status: measured 2026-11-27** (`evals/reports/tco_latest.json`, run `golive-20261127`). The same
+200 held-out test tickets (template text) run through the full agent; only `MODEL_TRIAGE` differs.
+The gemma3-12b row reuses the full-suite records (identical configuration).
+
+| Triage model | intent macro-F1 | intent | product area | component | persona | request type | sentiment | P0/P1 fact recall | schema-valid | p50 / p95 per ticket | tickets/hour (sequential) | cost per 1,000 tickets (**assumption** inputs) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| qwen3-14b | **0.909** | **0.930** | 0.895 | **0.820** | 0.980 | 0.780 | 0.640 | **17/17** (95% CI 0.82–1.00) | 1.00 | 60.0 s / 129.1 s | 54.8 | $191.90 |
+| gemma3-12b (current) | 0.884 | 0.880 | 0.890 | 0.745 | 0.980 | 0.770 | **0.770** | 14/17 (0.59–0.94) | 1.00 | **11.0 s / 90.1 s** | **118.3** | $180.14 |
+| TF-IDF + logistic regression | 0.882 | 0.940 | 0.964 | 0.952 | 0.966 | 0.958 | 0.930 | — | — | ~0 | — | $0 GPU |
+
+Read with care:
+- **Throughput is indicative.** Sequential-equivalent (sum of per-ticket latencies at concurrency 1;
+  2 qwen tickets inflated by a host suspend counted at the mean). The qwen rows ran in the afternoon,
+  when the shared gateway was about 2× slower (triage calls ~10 s vs ~4 s in the morning), so the real
+  speed gap is smaller than 2.2×. Reasoning (qwen3-14b in both rows) dominates ticket latency.
+- **Cost is dominated by the ops assumption** (4 h/month × $85 over 2,000 tickets = $170 per 1,000);
+  the GPU share is $21.90 (qwen) vs $10.14 (gemma) per 1,000 at $1.20/GPU-hour (**assumption**).
+- **The TF-IDF row is in-distribution**: it is trained on dev template text and scored on test template
+  text from the same generator, so it looks strong here and would not transfer to real tickets.
+- P0/P1 facts: n = 17, so the intervals overlap; the gemma misses are the "start tomorrow" deadline
+  (see PROGRESS.md).
 
 ## What is measured
 
@@ -81,18 +96,18 @@ fast-suite replay runs on healthy models, set `DAILY_TOKEN_BUDGET` to about 3× 
 tickets × measured p95 tokens per ticket, and `BATCH_TOKEN_BUDGET` to the batch size × p95 × 1.5.
 Qwen's hidden reasoning tokens are charged by an estimate (ADR-006), so budget for it separately.
 
-## Recommendation (PROVISIONAL, not supported by an accuracy comparison yet)
+## Recommendation (measured, 2026-11-27)
 
-- **Triage:** gemma3-12b, provisionally. It respected the output cap, was about 3× faster per request in
-  the probe (re-probed 2026-11-27 after the gateway fix: p50 3.2 s vs 8.9 s for qwen3-14b), and
-  triage needs short structured output. On the 60-ticket fast suite it reached intent macro-F1
-  0.941 with 0 schema failures after the decoding fix. The accuracy comparison against qwen3-14b
-  as triage (`evals.tco`, 200 test tickets each; the gemma row can reuse the full-suite records
-  with `--reuse`) is a batch job awaiting the gateway owner's confirmation.
-- **Reasoning (compose), judge:** qwen3-14b, provisionally, pending the judge's Cohen's kappa on the
-  owner's 30 labels and the comparison above. Its uncontrollable thinking raises latency and token use.
-- **Fallback:** the keyword/TF-IDF triage as a degraded mode when the gateway is down (drafts only, never
-  auto), already wired in the agent.
+- **Triage:** qwen3-14b is more accurate where it matters (intent F1 +0.025, component +0.075,
+  P0/P1 facts 17/17 vs 14/17) at about 2× the triage latency and ~$12 more GPU share per 1,000
+  tickets (assumption inputs). Recommendation: **switch `MODEL_TRIAGE` to qwen3-14b** once the
+  gateway owner agrees to the extra load, then re-run the full suite; until then keep gemma3-12b and
+  add the deterministic deadline backstop, which targets gemma's P0/P1 misses directly. Not switched
+  in this pass: it is a model-role change on a shared gateway.
+- **Reasoning (compose), judge:** qwen3-14b, pending the judge's Cohen's kappa on the owner's 30
+  labels. Its uncontrollable thinking raises latency and token use.
+- **Fallback:** the keyword/TF-IDF triage as a degraded mode when the gateway is down (drafts only,
+  never auto), already wired in the agent.
 
 Revisit this page with measured numbers after the comparison run; the dashboard's Cost, latency & TCO
 page reads `evals/reports/tco_latest.json`.

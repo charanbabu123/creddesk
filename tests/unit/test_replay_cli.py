@@ -54,11 +54,14 @@ def _result(key: str, reasons: list[str]) -> AgentResult:
 def wired(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, Any]:
     seen: dict[str, Any] = {"budgets": [], "keys": []}
     monkeypatch.setattr(
-        settings_mod, "get_settings", lambda: make_settings(batch_token_budget=1234)
+        settings_mod,
+        "get_settings",
+        lambda: make_settings(batch_token_budget=1234, auto_reply_enabled=False),
     )
 
     def fake_deps(settings: Any, **kwargs: Any) -> object:
         seen["budgets"].append(kwargs.get("batch_budget"))
+        seen["auto_reply_enabled"] = settings.auto_reply_enabled
         return object()
 
     def fake_run(deps: object, ticket: Any) -> AgentResult:
@@ -126,3 +129,64 @@ def test_auto_replies_ship_off() -> None:
     from app.core.settings import Settings
 
     assert Settings(_env_file=None).auto_reply_enabled is False  # type: ignore[call-arg]
+
+
+def test_replay_evaluates_the_mode_policy_despite_the_live_kill_switch(
+    wired: dict[str, Any],
+) -> None:
+    """Replays never act, so the live kill switch must not turn every auto into a draft."""
+    assert _main(wired) == 0
+    assert wired["auto_reply_enabled"] is True
+    summary = json.loads(wired["out"].with_suffix(".summary.json").read_text(encoding="utf-8"))
+    assert summary["auto_reply_policy"] == "evaluated"
+    assert summary["live_auto_reply_enabled"] is False
+
+
+def test_replay_can_apply_the_live_kill_switch(wired: dict[str, Any]) -> None:
+    assert _main(wired, "--live-kill-switch", "--fresh") == 0
+    assert wired["auto_reply_enabled"] is False
+
+
+def test_breaker_refused_tickets_are_retried_not_recorded_as_results(
+    wired: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An open breaker makes tickets fall back instantly; those artifacts must not score."""
+    refusals = {"T-2": 2}  # refused twice, then the breaker closes
+
+    def refused(deps: object, result: AgentResult | None) -> bool:
+        if result is None or refusals.get(result.key, 0) == 0:
+            return False
+        refusals[result.key] -= 1
+        return True
+
+    sleeps: list[float] = []
+    monkeypatch.setattr(replay, "breaker_refused", refused)
+    monkeypatch.setattr(replay.time, "sleep", sleeps.append)
+    assert _main(wired) == 0
+    assert _recorded(wired) == [f"T-{i}" for i in range(6)]
+    assert wired["keys"].count("T-2") == 3
+    assert sleeps == [replay.BREAKER_WAIT_S, replay.BREAKER_WAIT_S]
+
+
+def test_breaker_open_for_good_stops_resumably(
+    wired: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stuck = {"open": True}
+
+    def refused(deps: object, result: AgentResult | None) -> bool:
+        return result is not None and result.key == "T-1" and stuck["open"]
+
+    monkeypatch.setattr(replay, "breaker_refused", refused)
+    monkeypatch.setattr(replay.time, "sleep", lambda s: None)
+    assert _main(wired) == 4
+    assert _recorded(wired) == ["T-0"]
+    summary = json.loads(wired["out"].with_suffix(".summary.json").read_text(encoding="utf-8"))
+    assert summary["stopped_on_breaker"] is True
+    stuck["open"] = False
+    assert _main(wired) == 0
+    assert _recorded(wired) == [f"T-{i}" for i in range(6)]
+
+
+def test_breaker_refused_is_false_without_a_trace() -> None:
+    assert replay.breaker_refused(object(), _result("T-0", [])) is False
+    assert replay.breaker_refused(object(), None) is False

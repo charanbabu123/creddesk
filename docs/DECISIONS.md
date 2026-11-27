@@ -397,3 +397,39 @@ LLM-dependent acceptance item was blocked, and the JSM token in `.env` was the o
 injection set). The full 500-ticket suite, the 200 × 2 TCO comparison, calibration on the full dev
 split and the baseline remain blocked on the gateway owner's confirmation for large batch jobs
 (rule 14). Live JSM remains blocked on a dedicated CredDesk account.
+
+## ADR-012 — Go-live pass: evaluate the policy, sharper taxonomy, public HTTPS edge (2026-11-27)
+
+**Context.** The owner asked for the full evaluation, model comparison, threshold tuning and a live
+deployment, with auto replies kept off until the evidence supports them and no automated writes
+through their personal Atlassian account.
+
+**Decisions.**
+- **Replays evaluate the mode policy, not the live kill switch.** With `AUTO_REPLY_ENABLED=false`
+  in `.env`, `app.replay` turned every would-be auto reply into a draft (`auto_reply_disabled` on
+  60/60 fast-suite tickets): mode accuracy read 0.32, and the wrong-auto-reply rate and τ_auto
+  calibration had no input at all. Replays never act (`act=False`, JSM faked), so they now
+  evaluate the policy with auto replies enabled and record `auto_reply_policy: evaluated` plus the
+  live setting in every summary; `--live-kill-switch` reproduces live behavior. Live traffic is
+  unchanged: the kill switch still forces drafts.
+- **Schema v2: sharper product-area and component boundaries** (definitions only; no values
+  added or removed). Dev-set errors were systematic: per-plan status questions labeled
+  `credentialing` instead of `payer_enrollment`, broken portal behavior (failed uploads, greyed-out
+  buttons, account linking) labeled `credentialing`/`provider_data` instead of `portal`, and
+  document problems labeled `application_form` instead of `document_upload`. Tuned on dev only;
+  the test split stays held out. Fast suite (same 60 dev tickets): product area 0.75 → 0.83,
+  component 0.77 → 0.78, safety gates unchanged.
+- **Public edge = ngrok static domain in front of the local stack** (ADR-001 still holds: no cloud
+  deployment). Fixed on go-live: the tunnel's read-only root crashed ngrok's entrypoint (config now
+  on a 0700 tmpfs, authtoken from the environment), ngrok's inspector moved from `0.0.0.0:4040` to
+  container loopback, uvicorn trusts `X-Forwarded-*` only from loopback/RFC 1918 peers (it took the
+  caller-controlled leftmost entry with `*`), HSTS on the public host, `HEAD /health` for uptime
+  probes, a tunnel healthcheck, and `app.smoke --public` checks the deployed HTTPS endpoint over
+  the internet.
+- **Live JSM stays off.** `/myself` for the `.env` token is still the owner's personal account;
+  `check_write_identity` refuses every write until a CredDesk account's token and
+  `JSM_BOT_ACCOUNT_ID` are set.
+
+**Consequences.** Full-suite numbers, the model comparison and the calibration outcome are in
+PROGRESS.md and `evals/reports/`. Batch replays compete with live traffic on the shared gateway
+(a live widget answer timed out during the runs), so evals run outside demo hours.

@@ -13,7 +13,7 @@ Jira Service Management ──HTTPS──▶ ngrok edge (TLS, static domain)
                                         │  agent connection (outbound from the host)
                                         ▼
                                tunnel container (ngrok agent, read-only, no published port)
-                                        │  http://api:8000 (compose network)
+                                        │  api service, port 8000 (compose network)
                                         ▼
  browser on the host ──127.0.0.1:8000──▶ api (uvicorn, uid 10001, read-only root)
                                         │  tunnel guard: on the public host only

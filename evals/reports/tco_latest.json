@@ -1,8 +1,189 @@
 {
-  "generated_at": "2026-11-27T02:59:55+00:00",
-  "status": "not_run",
-  "note": "model comparison not run: the gateway's chat models are unavailable and the batch needs owner approval",
-  "models": [],
+  "generated_at": "2026-11-27T17:11:23+00:00",
+  "status": "measured",
+  "run_name": "golive-20261127",
+  "models": [
+    {
+      "n": 200,
+      "per_field_accuracy": {
+        "intent": {
+          "value": 0.93,
+          "successes": 186,
+          "n": 200,
+          "ci95": [
+            0.8859,
+            0.9578
+          ]
+        },
+        "product_area": {
+          "value": 0.895,
+          "successes": 179,
+          "n": 200,
+          "ci95": [
+            0.8448,
+            0.9303
+          ]
+        },
+        "persona": {
+          "value": 0.98,
+          "successes": 196,
+          "n": 200,
+          "ci95": [
+            0.9497,
+            0.9922
+          ]
+        },
+        "component": {
+          "value": 0.82,
+          "successes": 164,
+          "n": 200,
+          "ci95": [
+            0.7609,
+            0.8671
+          ]
+        },
+        "request_type": {
+          "value": 0.78,
+          "successes": 156,
+          "n": 200,
+          "ci95": [
+            0.7176,
+            0.8318
+          ]
+        },
+        "sentiment": {
+          "value": 0.64,
+          "successes": 128,
+          "n": 200,
+          "ci95": [
+            0.5714,
+            0.7033
+          ]
+        }
+      },
+      "intent_macro_f1": 0.9094,
+      "p0_p1_fact_recall": {
+        "value": 1.0,
+        "successes": 17,
+        "n": 17,
+        "ci95": [
+          0.8157,
+          1.0
+        ]
+      },
+      "schema_valid_rate": {
+        "value": 1.0,
+        "successes": 200,
+        "n": 200,
+        "ci95": [
+          0.9812,
+          1.0
+        ]
+      },
+      "repair_rate": null,
+      "latency_p50_ms": 59967.0,
+      "latency_p95_ms": 129146.0,
+      "tickets_per_hour": 54.8,
+      "throughput_note": "sequential-equivalent: sum of per-ticket latencies at concurrency 1, tickets over 600 s (host suspends) counted at the mean; the shared gateway's load varies, so throughput is indicative",
+      "suspend_latencies_replaced": 2,
+      "model": "bifrost:qwen3-14b",
+      "source": "fresh replay",
+      "cost_per_1k_usd": 191.8978,
+      "text_source": [
+        "template"
+      ]
+    },
+    {
+      "n": 200,
+      "per_field_accuracy": {
+        "intent": {
+          "value": 0.88,
+          "successes": 176,
+          "n": 200,
+          "ci95": [
+            0.8277,
+            0.918
+          ]
+        },
+        "product_area": {
+          "value": 0.89,
+          "successes": 178,
+          "n": 200,
+          "ci95": [
+            0.8391,
+            0.9262
+          ]
+        },
+        "persona": {
+          "value": 0.98,
+          "successes": 196,
+          "n": 200,
+          "ci95": [
+            0.9497,
+            0.9922
+          ]
+        },
+        "component": {
+          "value": 0.745,
+          "successes": 149,
+          "n": 200,
+          "ci95": [
+            0.6804,
+            0.8004
+          ]
+        },
+        "request_type": {
+          "value": 0.77,
+          "successes": 154,
+          "n": 200,
+          "ci95": [
+            0.7069,
+            0.8229
+          ]
+        },
+        "sentiment": {
+          "value": 0.77,
+          "successes": 154,
+          "n": 200,
+          "ci95": [
+            0.7069,
+            0.8229
+          ]
+        }
+      },
+      "intent_macro_f1": 0.8843,
+      "p0_p1_fact_recall": {
+        "value": 0.8235,
+        "successes": 14,
+        "n": 17,
+        "ci95": [
+          0.5897,
+          0.9381
+        ]
+      },
+      "schema_valid_rate": {
+        "value": 1.0,
+        "successes": 200,
+        "n": 200,
+        "ci95": [
+          0.9812,
+          1.0
+        ]
+      },
+      "repair_rate": null,
+      "latency_p50_ms": 10963.0,
+      "latency_p95_ms": 90094.0,
+      "tickets_per_hour": 118.3,
+      "throughput_note": "sequential-equivalent: sum of per-ticket latencies at concurrency 1, tickets over 600 s (host suspends) counted at the mean; the shared gateway's load varies, so throughput is indicative",
+      "suspend_latencies_replaced": 0,
+      "model": "bifrost:gemma3-12b",
+      "source": "reused replay records",
+      "cost_per_1k_usd": 180.1437,
+      "text_source": [
+        "template"
+      ]
+    }
+  ],
   "baseline": {
     "model": "tfidf-logreg (zero GPU)",
     "text_source": [
@@ -30,6 +211,5 @@
     "ops_hourly_usd": 85,
     "tickets_per_month": 2000,
     "source": "config/pricing.yaml"
-  },
-  "formula": "1000 x gpu_hourly_usd / tickets_per_hour + 1000 x ops_hours_per_month x ops_hourly_usd / tickets_per_month"
+  }
 }

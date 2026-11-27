@@ -6,6 +6,9 @@ through `env_file`. Commands work in PowerShell and bash unless noted.
 
 ## Start and stop
 
+Run batch evals and replays outside live or demo hours: they share the gateway with live traffic
+(a live widget answer timed out at 120 s during the 2026-11-27 eval runs).
+
 ```bash
 docker compose --profile tunnel up -d --build   # build + start everything, incl. the tunnel
 docker compose up -d --build api worker         # without the tunnel (no inbound JSM webhooks)
@@ -242,14 +245,17 @@ Secrets live only in `.env` (gitignored) and a password manager; logs and traces
 
 ## Deployment and rollback
 
+Step-by-step deploy, update and rollback (with the public HTTPS checks) are in
+[DEPLOYMENT.md](DEPLOYMENT.md). Short version:
+
 - Deploy: `git pull` → `uv sync` → `uv run python -m app.ops.backup create` →
-  `docker compose up -d --build` (the `migrate` service upgrades the schema first) →
-  `uv run python -m app.smoke --base-url http://localhost:8000`.
-- Rollback: check out the previous commit, `docker compose run --rm migrate alembic downgrade
-  <revision>` if its schema is older, `docker compose up -d --build`, smoke test. Code and schema
-  roll back together.
+  `docker compose --profile tunnel up -d --build` (the `migrate` service upgrades the schema
+  first) → `uv run python -m app.smoke --base-url http://localhost:8000 --public`.
+- Rollback: backup, check out the previous commit, `docker compose run --rm migrate alembic
+  downgrade <revision>` if its schema is older, rebuild, smoke test. Code and schema roll back
+  together.
 - Staging: a second checkout with its own `COMPOSE_PROJECT_NAME`, database volume, sandbox JSM
-  project and ports. Deployment beyond this local stack is out of scope (ADR-001).
+  project and ports. No cloud deployment (ADR-001, rule 19).
 
 ## Load testing
 
@@ -267,6 +273,20 @@ Measured 2026-11-27 on this Windows host (8 CPUs), one uvicorn process:
 | 50 concurrent × 1,000 | 66 req/s | 593 ms | 2.18 s | 3.44 s | 0 |
 | burst of 300 | 102 req/s | 2.35 s | 2.83 s | 2.83 s | 0 |
 | 50 req/s for 60 s | 50 req/s | 34 ms | 470 ms | 1.0 s | 0 |
+
+Re-run on the go-live build (2026-11-27, same host, eval batch jobs running at the same time):
+
+| Scenario | Throughput | p50 | p95 | p99 | Errors |
+|---|---|---|---|---|---|
+| 10 concurrent × 1,000 | 78 req/s | 103 ms | 191 ms | 333 ms | 0 |
+| 25 concurrent × 1,000 | 96 req/s | 257 ms | 396 ms | 477 ms | 0 |
+| 50 concurrent × 1,000 | 76 req/s | 527 ms | 1.60 s | 2.55 s | 0 |
+| burst of 300 | 92 req/s | 2.91 s | 3.16 s | 3.17 s | 0 |
+| 50 req/s for 60 s | 50 req/s | 25 ms | 219 ms | 828 ms | 0 |
+
+5,546 unique deliveries stored exactly once; the 200-request burst got 60 × 202 and 140 × 429.
+On Windows the load generator itself can hit WinError 10055 (socket buffers) on a busy host;
+rerun, it is client-side.
 
 Every scenario stored exactly one event per unique delivery (dedupe exact), none for bad
 signatures; the production limiter answered the excess of a 200-request burst with 429s, never

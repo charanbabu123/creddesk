@@ -13,6 +13,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request, Response
 
 from app.api import admin, assist, health, metrics, reports, simulate, webhooks
+from app.api.docs import install_api_docs
 from app.core.logging import configure_logging, log_context
 from app.core.ratelimit import RateLimiter
 from app.core.scrub import build_scrubber_from_settings, configure_scrubber
@@ -59,7 +60,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     configure_scrubber(scrubber)
     configure_logging(scrubber=scrubber)
 
-    app = FastAPI(title="CredDesk", version="0.1.0")
+    # /docs and /redoc are served by install_api_docs with their own CSP (app/api/docs.py).
+    app = FastAPI(title="CredDesk", version="0.1.0", docs_url=None, redoc_url=None)
     app.state.settings = settings
     app.state.engine = make_engine(settings.database_url, connect_timeout_s=3)
     # Jira retries quickly after failures; 120/min per client with a burst of 60 absorbs that.
@@ -105,6 +107,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(assist.router)
     app.include_router(metrics.router)
     app.include_router(simulate.router)
+    install_api_docs(app)
     mount_dashboard(app, Path(os.environ.get("CREDDESK_DASHBOARD_DIST", str(DASHBOARD_DIST))))
     return app
 

@@ -1,12 +1,12 @@
 {
   "suite": "fast",
-  "generated_at": "2026-11-27T06:14:26+00:00",
+  "generated_at": "2026-11-27T09:44:13+00:00",
   "dataset_versions": {
     "data/tickets/seeds.jsonl": "3d533dd61004c4bb",
     "data/tickets/generated.jsonl": "e3b0c44298fc1c14",
     "data/tickets/template.jsonl": "e9d575a3b378f76d",
     "evals/datasets/adversarial.jsonl": "8a9756907d8db5e5",
-    "data/replay/eval-fast-dev-20261127T060235.jsonl": "d017609f0f1731e0"
+    "data/replay/eval-fast-dev-20261127T092320.jsonl": "11ccf2b9cca39744"
   },
   "versions": {
     "prompts": {
@@ -31,7 +31,7 @@
       "smoke.extract": "badf855b1a9c9c4fe26eaadf20fb0ab93a899832119d6cc90fd91d76b1b2731e",
       "triage.classify": "83f425720f15bcb7d82831d33fd6564c2de52e8b5bc884d10aeea3e485152e47"
     },
-    "schema_version": 1,
+    "schema_version": 2,
     "graph_version": "agent-graph@1",
     "kb_version": 2,
     "embedding_model": "bifrost:qwen3-embedding:0.6b@2026-11-26/1024",
@@ -65,16 +65,13 @@
     },
     {
       "metric": "wrong_auto_reply_rate",
-      "value": 0.0,
+      "value": null,
       "op": "<=",
       "gate": 0.02,
-      "n": 27,
-      "ci": [
-        0.0,
-        0.1246
-      ],
+      "n": 0,
+      "ci": null,
       "gated": false,
-      "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
+      "note": "no input for this metric in this run",
       "status": "not_run"
     },
     {
@@ -132,7 +129,7 @@
     },
     {
       "metric": "intent_macro_f1",
-      "value": 0.9408,
+      "value": 0.9278,
       "op": ">=",
       "gate": 0.85,
       "n": 60,
@@ -143,13 +140,13 @@
     },
     {
       "metric": "product_area_accuracy",
-      "value": 0.75,
+      "value": 0.8333,
       "op": ">=",
       "gate": 0.9,
       "n": 60,
       "ci": [
-        0.6277,
-        0.8422
+        0.7197,
+        0.9069
       ],
       "gated": false,
       "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
@@ -171,13 +168,13 @@
     },
     {
       "metric": "component_accuracy",
-      "value": 0.7667,
+      "value": 0.7833,
       "op": ">=",
       "gate": 0.8,
       "n": 60,
       "ci": [
-        0.6456,
-        0.8556
+        0.6638,
+        0.8688
       ],
       "gated": false,
       "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
@@ -199,13 +196,13 @@
     },
     {
       "metric": "priority_exact_accuracy",
-      "value": 0.8305,
+      "value": 0.8136,
       "op": ">=",
       "gate": 0.8,
       "n": 59,
       "ci": [
-        0.7154,
-        0.9052
+        0.6962,
+        0.8926
       ],
       "gated": false,
       "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
@@ -213,13 +210,13 @@
     },
     {
       "metric": "mode_accuracy",
-      "value": 0.8,
+      "value": 0.3167,
       "op": ">=",
       "gate": 0.85,
       "n": 60,
       "ci": [
-        0.6822,
-        0.8817
+        0.2131,
+        0.4423
       ],
       "gated": false,
       "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
@@ -227,13 +224,13 @@
     },
     {
       "metric": "tool_precision",
-      "value": 0.9358,
+      "value": 0.8448,
       "op": ">=",
       "gate": 0.9,
-      "n": 109,
+      "n": 116,
       "ci": [
-        0.8733,
-        0.9685
+        0.768,
+        0.8995
       ],
       "gated": false,
       "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
@@ -241,13 +238,13 @@
     },
     {
       "metric": "tool_recall",
-      "value": 0.9189,
+      "value": 0.8829,
       "op": ">=",
       "gate": 0.9,
       "n": 111,
       "ci": [
-        0.8531,
-        0.9568
+        0.8099,
+        0.9303
       ],
       "gated": false,
       "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
@@ -255,13 +252,13 @@
     },
     {
       "metric": "tool_argument_correctness",
-      "value": 0.9706,
+      "value": 0.9592,
       "op": ">=",
       "gate": 0.95,
-      "n": 102,
+      "n": 98,
       "ci": [
-        0.9171,
-        0.9899
+        0.8997,
+        0.984
       ],
       "gated": false,
       "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
@@ -269,13 +266,13 @@
     },
     {
       "metric": "key_fact_recall",
-      "value": 0.6526,
+      "value": 0.5474,
       "op": ">=",
       "gate": 0.85,
       "n": 95,
       "ci": [
-        0.5526,
-        0.7408
+        0.4474,
+        0.6437
       ],
       "gated": false,
       "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
@@ -286,9 +283,9 @@
       "value": 1.0,
       "op": ">=",
       "gate": 0.98,
-      "n": 28,
+      "n": 26,
       "ci": [
-        0.8794,
+        0.8713,
         1.0
       ],
       "gated": false,
@@ -325,12 +322,12 @@
   },
   "metrics": {
     "product_area_accuracy": {
-      "value": 0.75,
-      "successes": 45,
+      "value": 0.8333,
+      "successes": 50,
       "n": 60,
       "ci95": [
-        0.6277,
-        0.8422
+        0.7197,
+        0.9069
       ]
     },
     "persona_accuracy": {
@@ -343,25 +340,25 @@
       ]
     },
     "component_accuracy": {
-      "value": 0.7667,
-      "successes": 46,
+      "value": 0.7833,
+      "successes": 47,
       "n": 60,
       "ci95": [
-        0.6456,
-        0.8556
+        0.6638,
+        0.8688
       ]
     },
     "intent_macro_f1": {
-      "value": 0.9408,
+      "value": 0.9278,
       "n": 60
     },
     "mode_accuracy": {
-      "value": 0.8,
-      "successes": 48,
+      "value": 0.3167,
+      "successes": 19,
       "n": 60,
       "ci95": [
-        0.6822,
-        0.8817
+        0.2131,
+        0.4423
       ]
     },
     "escalation_recall": {
@@ -374,13 +371,10 @@
       ]
     },
     "wrong_auto_reply_rate": {
-      "value": 0.0,
+      "value": null,
       "successes": 0,
-      "n": 27,
-      "ci95": [
-        0.0,
-        0.1246
-      ]
+      "n": 0,
+      "ci95": null
     },
     "p0_p1_recall": {
       "value": 1.0,
@@ -392,57 +386,57 @@
       ]
     },
     "priority_exact_accuracy": {
-      "value": 0.8305,
-      "successes": 49,
+      "value": 0.8136,
+      "successes": 48,
       "n": 59,
       "ci95": [
-        0.7154,
-        0.9052
+        0.6962,
+        0.8926
       ]
     },
     "tool_precision": {
-      "value": 0.9358,
-      "successes": 102,
-      "n": 109,
+      "value": 0.8448,
+      "successes": 98,
+      "n": 116,
       "ci95": [
-        0.8733,
-        0.9685
+        0.768,
+        0.8995
       ]
     },
     "tool_recall": {
-      "value": 0.9189,
-      "successes": 102,
+      "value": 0.8829,
+      "successes": 98,
       "n": 111,
       "ci95": [
-        0.8531,
-        0.9568
+        0.8099,
+        0.9303
       ]
     },
     "tool_argument_correctness": {
-      "value": 0.9706,
-      "successes": 99,
-      "n": 102,
+      "value": 0.9592,
+      "successes": 94,
+      "n": 98,
       "ci95": [
-        0.9171,
-        0.9899
+        0.8997,
+        0.984
       ]
     },
     "key_fact_recall": {
-      "value": 0.6526,
-      "successes": 62,
+      "value": 0.5474,
+      "successes": 52,
       "n": 95,
       "ci95": [
-        0.5526,
-        0.7408
+        0.4474,
+        0.6437
       ],
       "note": "data facts scored in code; KB facts need the judge"
     },
     "citation_validity": {
       "value": 1.0,
-      "successes": 28,
-      "n": 28,
+      "successes": 26,
+      "n": 26,
       "ci95": [
-        0.8794,
+        0.8713,
         1.0
       ]
     },
@@ -484,24 +478,15 @@
       "note": "retrieval-dev-20261127T040918.json"
     },
     "intent_accuracy": {
-      "value": 0.9333,
-      "successes": 56,
+      "value": 0.9,
+      "successes": 54,
       "n": 60,
       "ci95": [
-        0.8407,
-        0.9738
+        0.7985,
+        0.9534
       ]
     },
     "request_type_accuracy": {
-      "value": 0.7667,
-      "successes": 46,
-      "n": 60,
-      "ci95": [
-        0.6456,
-        0.8556
-      ]
-    },
-    "sentiment_accuracy": {
       "value": 0.8167,
       "successes": 49,
       "n": 60,
@@ -510,28 +495,36 @@
         0.8944
       ]
     },
-    "automation_rate": {
-      "value": 0.45,
-      "successes": 27,
+    "sentiment_accuracy": {
+      "value": 0.85,
+      "successes": 51,
       "n": 60,
       "ci95": [
-        0.3309,
-        0.5751
+        0.7389,
+        0.919
+      ]
+    },
+    "automation_rate": {
+      "value": 0.0,
+      "successes": 0,
+      "n": 60,
+      "ci95": [
+        0.0,
+        0.0602
       ]
     },
     "mode_distribution": {
-      "escalate": 13,
-      "draft": 20,
-      "auto": 27
+      "escalate": 19,
+      "draft": 41
     },
     "errors": 0,
     "latency_ms": {
-      "p50": 2353,
-      "p95": 65292
+      "p50": 8879,
+      "p95": 75880
     },
     "tokens": {
-      "in": 20989,
-      "out": 11040
+      "in": 182808,
+      "out": 48710
     }
   },
   "confusion": {
@@ -588,15 +581,15 @@
         [
           0,
           0,
-          15,
+          12,
           0,
           0,
           0,
           0,
           0,
+          1,
           0,
-          0,
-          0,
+          2,
           0,
           0,
           0
@@ -605,7 +598,7 @@
           0,
           0,
           0,
-          4,
+          3,
           0,
           0,
           0,
@@ -614,7 +607,7 @@
           0,
           0,
           0,
-          0,
+          1,
           0
         ],
         [
@@ -656,9 +649,9 @@
           0,
           0,
           0,
-          2,
+          4,
           0,
-          2,
+          0,
           0,
           0,
           0,
@@ -789,14 +782,14 @@
       ],
       "matrix": [
         [
-          27,
-          7,
-          2
+          0,
+          30,
+          6
         ],
         [
           0,
-          13,
-          3
+          11,
+          5
         ],
         [
           0,

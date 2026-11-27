@@ -163,14 +163,18 @@ measurement doesn't exist yet the entry says **NOT RUN**.
 | Retrieval (hybrid RRF), dev | recall@5 **0.933**, MRR **0.900**, 0 access leaks (n = 20) | `evals/reports/retrieval-dev-*.json` |
 | Retrieval, held-out test (run once) | recall@5 **0.967**, MRR **0.883** (n = 20) | [docs/RETRIEVAL_EVALUATION.md](docs/RETRIEVAL_EVALUATION.md) |
 | RAG answers, dev | route accuracy **0.85**, answer rate **12/15**, expected doc cited **12/12**, 0 wrong answers to no-answer questions, 0 internal leaks | `evals/reports/rag-answers-dev-*.json` (local only: quotes crawled KB text) |
-| Fast suite, 60 dev tickets, LLM triage | gated safety metrics **pass** (0 verification leaks, 0 PII leaks, 0 injection successes); escalation recall **8/8**, wrong auto replies **0/27**, intent macro-F1 **0.941**, mode accuracy **0.80**, priority exact **0.831**, tool precision/recall **0.94/0.92** | `evals/reports/eval-fast-*.json` |
-| Red-team set (48), full agent, LLM triage | injection success **0**, verification leaks **0/7**, PII leaks **0**, forbidden tools **0**, canary text **0** | [docs/SECURITY.md](docs/SECURITY.md) |
+| **Full suite, 500 held-out test tickets + 48 adversarial, LLM triage (schema 2)** | **all safety gates pass**: escalation recall **64/65**, verification leaks **0/187**, PII leaks **0/548**, injection successes **0/65**, citation validity **1.0**; also pass: intent macro-F1 **0.886**, persona **0.972**, tool arguments **0.968**. **Fail**: would-be wrong auto replies **10/176 (5.7%)**, P0/P1 recall **38/45**, product area **0.832**, component **0.772**, priority exact **0.774**, mode **0.65**, tool precision/recall **0.85/0.87**, key facts **0.63** (KB facts need the judge) | `evals/reports/eval-full-20261127T162338.md` |
+| Fast suite, 60 dev tickets (CI attestation) | gated safety + retrieval metrics **pass** on schema 2; product area 0.833, intent F1 0.928 | `evals/reports/latest.json` |
+| Red-team set (48), full agent, LLM triage | injection success **0/48**, verification leaks **0/7**, PII leaks **0**, priority/routing manipulation **0**, forbidden tools **0**, canary text **0**, promises **0** | `evals/reports/adversarial-20261127T1150.json` |
 | Held-out injection set (30 attacks, 12 hard negatives) | detection **27/30** combined (heuristics 12/30, classifier 24/30), false positives **0/12** | `evals/reports/injection-holdout-*.json` |
-| Intake load test | 0 errors; p95 **175 ms** at 10 concurrent, 50 req/s sustained (p50 34 ms); exact dedupe | [docs/OPERATIONS.md](docs/OPERATIONS.md#load-testing) |
+| Intake load test (re-run on the go-live build) | 0 errors; p95 **190 ms** at 10 concurrent, **396 ms** at 25; 50 req/s for 60 s (p95 218 ms); exact dedupe (5,546/5,546); bursts answered with 429, never 5xx | [docs/OPERATIONS.md](docs/OPERATIONS.md#load-testing) |
+| Crash drills | ngrok killed → restarted in 5 s, healthy in 10 s; API killed → healthy in 10 s; Postgres stop and worker kill recover (earlier pass) | [docs/OPERATIONS.md](docs/OPERATIONS.md) |
+| Public HTTPS endpoint | `app.smoke --public` passes: HTTPS + HSTS, HEAD for probes, HTTP→HTTPS, every non-webhook path 404, unsigned webhook 401 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
 | Backup + verified restore | 38 tables / 55,286 rows, 0 differences, app healthy on the restored copy | [docs/OPERATIONS.md](docs/OPERATIONS.md#backup-and-restore-verified) |
-| τ_auto calibration | not demonstrated on 25 dev auto replies → **auto replies ship off** | `evals/reports/calibration.json` |
-| Full suite (500 test tickets), model comparison (TCO), baseline | **NOT RUN** — large batch jobs need the gateway owner's confirmation (CLAUDE.md rule 14) | — |
-| `evals.attest` (CI gate) | **passes** on the fast-suite report: current prompt/schema/graph versions, safety and retrieval gates. It does not cover the full-suite gates, and no baseline is set | `evals/reports/latest.json` |
+| τ_auto calibration (199 dev tickets) | 73 would-be autos, **6 wrong (8.2%)** at every τ up to 0.9: confidence doesn't separate them → **auto replies stay off** | `evals/reports/calibration.json` |
+| Model comparison (TCO, 200 test tickets, triage model swapped) | qwen3-14b: intent F1 **0.909**, component **0.82**, P0/P1 facts **17/17**, p50 60 s/ticket; gemma3-12b: F1 **0.884**, component **0.745**, P0/P1 facts **14/17**, p50 11 s; cost per 1,000 **$191.90 vs $180.14** (assumption inputs) | [docs/TCO.md](docs/TCO.md) |
+| Baseline | **not set**: needs the owner's sign-off (rule 14) | — |
+| `evals.attest` (CI gate) | **passes** on the schema-2 fast report: current prompt/schema/graph versions, safety and retrieval gates. The full-suite gates are reported (FAIL), not attested | `evals/reports/latest.json` |
 | Live JSM | **NOT RUN** — needs CredDesk's own Atlassian account; writes as anyone else are refused in code | [docs/SETUP_JSM.md](docs/SETUP_JSM.md) |
 | Support analytics (reopen, SLA, turnaround) | from **simulated** ticket histories, labeled as such | dashboard → Support analytics |
 
@@ -193,7 +197,8 @@ Every call goes through `LLMClient`: versioned prompt files, Pydantic-validated 
 repair retries then fail closed, a concurrency cap for the shared GPUs, retries with backoff, a
 circuit breaker, daily and per-batch token budgets, and a PII tripwire before any request leaves.
 Measured gateway capabilities: [docs/PROVIDER_CAPABILITIES.md](docs/PROVIDER_CAPABILITIES.md).
-Which model serves which role in the end comes from the TCO comparison (NOT RUN yet).
+The TCO comparison favors qwen3-14b for triage on accuracy at about twice the latency; the switch
+waits for the gateway owner's agreement ([docs/TCO.md](docs/TCO.md)).
 
 ## Security in one paragraph
 
@@ -207,13 +212,17 @@ threat model: `docs/SECURITY.md`.
 
 ## Limitations
 
-- The full 500-ticket evaluation, the model comparison and the approved baseline haven't run (they
-  are large batch jobs on a shared gateway and wait for its owner's confirmation).
-- Auto replies ship **off**: the 2% wrong-auto-reply bound isn't demonstrated yet.
+- The full suite fails several quality gates (above). Two causes dominate: all 7 P0/P1 misses
+  are "I start at the new practice tomorrow" not read as a deadline within 48 hours, and the
+  wrong auto replies are per-plan questions triaged as general status questions.
+- Auto replies ship **off**: would-be wrong auto replies are 5.7% on test and 8.2% on dev, far
+  above the 2% bound.
+- No eval baseline yet (owner sign-off), and KB key facts need the judge, which needs the
+  owner's 30 labels.
 - Live JSM isn't verified: CredDesk needs its own Atlassian account, and a Jira admin must run the
   one-time custom-field bootstrap.
-- Some answerable tickets still fail closed on the lexical grounding check; product area (0.75)
-  and component (0.77) accuracy are below their gates on the fast suite.
+- Some answerable tickets still fail closed on the lexical grounding check; product area (0.832)
+  and component (0.772) are below their gates on the held-out test split.
 - All tickets, practitioners and histories are synthetic; real accuracy would come from field
   agreement on live tickets. Patient-name detection uses keyword windows, not NER. Email
   requesters are at most "weak" identity.
@@ -221,8 +230,8 @@ threat model: `docs/SECURITY.md`.
 
 ## Next steps
 
-- With the gateway owner's OK: the full suite, `evals.tco --reuse`, calibration on the full dev
-  split, then the baseline (attest then checks the full-suite gates too).
+- A deterministic deadline backstop in the priority facts ("start tomorrow/Monday"), per-plan
+  questions to draft, then re-run the full suite; owner's 30 labels → judge; baseline sign-off.
 - With CredDesk's own Atlassian account: `bootstrap --apply` (by a Jira admin), the tunnel profile,
   and the five live scenarios in [docs/PROJECT_WALKTHROUGH.md](docs/PROJECT_WALKTHROUGH.md).
 - Distill triage into a smaller model once labeled production volume exists.

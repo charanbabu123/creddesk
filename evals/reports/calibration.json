@@ -1,519 +1,519 @@
 {
-  "generated_at": "2026-11-27T05:43:56+00:00",
+  "generated_at": "2026-11-27T15:18:40+00:00",
   "split": "dev",
-  "n_records": 60,
-  "n_auto_eligible": 25,
+  "n_records": 199,
+  "n_auto_eligible": 73,
   "unmatched": [],
   "target_wrong_auto_rate": 0.02,
   "triage_source": {
-    "llm": 60
+    "llm": 199
   },
   "curve": [
     {
       "tau": 0.5,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.51,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.52,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.53,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.54,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.55,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.56,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.57,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.58,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.59,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.6,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.61,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.62,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.63,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.64,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.65,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.66,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.67,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.68,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.69,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.7,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.71,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.72,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.73,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.74,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.75,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.76,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.77,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.78,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.79,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.8,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 73,
+      "wrong": 6,
+      "wrong_rate": 0.0822,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0382,
+        0.1679
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3367
     },
     {
       "tau": 0.81,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 71,
+      "wrong": 5,
+      "wrong_rate": 0.0704,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0305,
+        0.1545
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3317
     },
     {
       "tau": 0.82,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 71,
+      "wrong": 5,
+      "wrong_rate": 0.0704,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0305,
+        0.1545
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3317
     },
     {
       "tau": 0.83,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 71,
+      "wrong": 5,
+      "wrong_rate": 0.0704,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0305,
+        0.1545
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3317
     },
     {
       "tau": 0.84,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 71,
+      "wrong": 5,
+      "wrong_rate": 0.0704,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0305,
+        0.1545
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3317
     },
     {
       "tau": 0.85,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 71,
+      "wrong": 5,
+      "wrong_rate": 0.0704,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0305,
+        0.1545
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3317
     },
     {
       "tau": 0.86,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 71,
+      "wrong": 5,
+      "wrong_rate": 0.0704,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0305,
+        0.1545
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3317
     },
     {
       "tau": 0.87,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 71,
+      "wrong": 5,
+      "wrong_rate": 0.0704,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0305,
+        0.1545
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3317
     },
     {
       "tau": 0.88,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 71,
+      "wrong": 5,
+      "wrong_rate": 0.0704,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0305,
+        0.1545
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3317
     },
     {
       "tau": 0.89,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 71,
+      "wrong": 5,
+      "wrong_rate": 0.0704,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0305,
+        0.1545
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3317
     },
     {
       "tau": 0.9,
-      "n_auto": 25,
-      "wrong": 0,
-      "wrong_rate": 0.0,
+      "n_auto": 71,
+      "wrong": 5,
+      "wrong_rate": 0.0704,
       "wrong_ci95": [
-        0.0,
-        0.1332
+        0.0305,
+        0.1545
       ],
-      "automation_rate": 0.4167
+      "automation_rate": 0.3317
     },
     {
       "tau": 0.91,
-      "n_auto": 15,
+      "n_auto": 3,
       "wrong": 0,
       "wrong_rate": 0.0,
       "wrong_ci95": [
         0.0,
-        0.2039
+        0.5615
       ],
-      "automation_rate": 0.25
+      "automation_rate": 0.0151
     },
     {
       "tau": 0.92,
-      "n_auto": 15,
+      "n_auto": 3,
       "wrong": 0,
       "wrong_rate": 0.0,
       "wrong_ci95": [
         0.0,
-        0.2039
+        0.5615
       ],
-      "automation_rate": 0.25
+      "automation_rate": 0.0151
     },
     {
       "tau": 0.93,
-      "n_auto": 15,
+      "n_auto": 3,
       "wrong": 0,
       "wrong_rate": 0.0,
       "wrong_ci95": [
         0.0,
-        0.2039
+        0.5615
       ],
-      "automation_rate": 0.25
+      "automation_rate": 0.0151
     },
     {
       "tau": 0.94,
-      "n_auto": 15,
+      "n_auto": 3,
       "wrong": 0,
       "wrong_rate": 0.0,
       "wrong_ci95": [
         0.0,
-        0.2039
+        0.5615
       ],
-      "automation_rate": 0.25
+      "automation_rate": 0.0151
     },
     {
       "tau": 0.95,
-      "n_auto": 15,
+      "n_auto": 3,
       "wrong": 0,
       "wrong_rate": 0.0,
       "wrong_ci95": [
         0.0,
-        0.2039
+        0.5615
       ],
-      "automation_rate": 0.25
+      "automation_rate": 0.0151
     },
     {
       "tau": 0.96,
@@ -550,6 +550,6 @@
   ],
   "tau_auto": null,
   "demonstrated": false,
-  "point_estimate_candidate": 0.5,
+  "point_estimate_candidate": 0.91,
   "recommendation": "draft-only: no τ keeps the Wilson 95% upper bound of the wrong-auto-reply rate <= 0.02 on this dev sample; keep auto replies off (AUTO_REPLY_ENABLED=false or τ_auto = 1.0) until more dev data demonstrates it"
 }

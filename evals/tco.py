@@ -77,6 +77,24 @@ def cost_per_1k(tickets_per_hour: float | None, a: dict[str, Any]) -> float | No
     return round(gpu + ops, 4)
 
 
+# A ticket can't legitimately take this long (60 s gateway timeout per call; the slowest real
+# ticket measured on 2026-11-27 took 257 s). Longer per-ticket latencies are host suspends (the
+# laptop slept mid-ticket: 3,835 s and 4,193 s were seen), so they are left out of throughput.
+SUSPEND_CUTOFF_S = 600.0
+
+
+def sequential_seconds(records: list[dict[str, Any]]) -> tuple[float, int]:
+    """Sequential-equivalent processing time: the sum of per-ticket latencies, the same measure
+    for fresh and reused records. Suspend-inflated tickets count as the mean of the others.
+    Returns (seconds, number of tickets whose latency was replaced)."""
+    latencies = [float(r.get("latency_ms") or 0) / 1000 for r in records]
+    normal = [x for x in latencies if x <= SUSPEND_CUTOFF_S]
+    replaced = len(latencies) - len(normal)
+    if not normal:
+        return 0.0, replaced
+    return sum(normal) + replaced * (sum(normal) / len(normal)), replaced
+
+
 def _pct(values: list[float], q: float) -> float | None:
     if not values:
         return None
@@ -114,7 +132,11 @@ def model_metrics(
         "latency_p50_ms": _pct(latencies, 0.5),
         "latency_p95_ms": _pct(latencies, 0.95),
         "tickets_per_hour": tph,
-        "throughput_note": "sequential replay (concurrency 1); concurrency 2 not measured",
+        "throughput_note": (
+            "sequential-equivalent: sum of per-ticket latencies at concurrency 1, tickets over "
+            f"{SUSPEND_CUTOFF_S:.0f} s (host suspends) counted at the mean; the shared gateway's "
+            "load varies, so throughput is indicative"
+        ),
     }
 
 
@@ -300,10 +322,12 @@ def main(argv: list[str] | None = None) -> int:
     results = []
     for model in models:
         if model in reuse:
-            records, wall = reused_records(reuse[model], {str(r["key"]) for r in test})
+            records, _ = reused_records(reuse[model], {str(r["key"]) for r in test})
         else:
-            records, wall = run_model(model, test, run_dir, args.chunk)
-        metrics = model_metrics(records, gold, wall)
+            records, _ = run_model(model, test, run_dir, args.chunk)
+        seconds, replaced = sequential_seconds(records)
+        metrics = model_metrics(records, gold, seconds)
+        metrics["suspend_latencies_replaced"] = replaced
         metrics["model"] = model
         metrics["source"] = "reused replay records" if model in reuse else "fresh replay"
         metrics["cost_per_1k_usd"] = cost_per_1k(metrics["tickets_per_hour"], a)

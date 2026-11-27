@@ -357,16 +357,20 @@ Details: [SECURITY.md](SECURITY.md).
 
 ## 11. Deployment
 
-- **Local** (the supported target, ADR-001): Docker Compose; images run as uid 10001 with a
-  read-only root filesystem, no capabilities and `no-new-privileges`; ports bind to loopback.
+Full guide: [DEPLOYMENT.md](DEPLOYMENT.md).
+
+- **Production** (ADR-001, ADR-012): the local Docker Compose stack on the owner's host, published
+  at `https://NGROK_DOMAIN` (an ngrok static domain; TLS at the edge, HSTS, HTTP→HTTPS redirect).
+  Only `POST /webhooks/jsm` and `GET|HEAD /health` answer on the public host; the dashboard,
+  `/portal`, widget, admin and MCP stay on loopback. No cloud deployment (rule 19).
+- **Containers**: uid 10001, read-only root filesystem, no capabilities, `no-new-privileges`;
+  ports bind to loopback; the tunnel container gets only the ngrok authtoken.
 - **Staging**: a second checkout with its own compose project name, volume, ports and sandbox JSM
   project.
-- **Production**: out of scope for this project; the same image and health checks would carry
-  over to any container platform with a managed Postgres + pgvector.
-- **Health checks**: `GET /health` (DB), worker healthcheck script, `GET /admin/ops/status`,
-  the smoke test.
-- **Rollback**: previous image + matching Alembic downgrade; backup first
-  ([OPERATIONS.md](OPERATIONS.md#deployment-and-rollback)).
+- **Health checks**: Docker healthchecks on postgres/api/worker/tunnel, `GET /health`, `GET
+  /admin/ops/status`, `uv run python -m app.smoke --base-url http://localhost:8000 --public`.
+- **Rollback**: backup, previous commit, matching Alembic downgrade, rebuild, smoke
+  ([DEPLOYMENT.md](DEPLOYMENT.md#rollback)).
 
 ## 12. Operations
 
@@ -378,36 +382,33 @@ switch; requeue dead jobs after fixing the cause; reconcile `unknown` writes bef
 
 ## 13. Measured results and known limitations
 
-Measured on 2026-11-27 against the live gateway (template ticket text; see METHODOLOGY):
+Measured on 2026-11-27 against the live gateway (template ticket text, schema 2; see METHODOLOGY).
+Replays evaluate the mode policy even though live auto replies are off (ADR-012).
 
 | Area | Result |
 |---|---|
-| Gateway | fixed (MCP tool injection opt-out); both chat models schema-valid in `json_schema` mode |
-| Embeddings | 1024 dims, normalized, revision canary matches; KB search hybrid |
-| Retrieval, dev | recall@5 0.933, MRR 0.900, 0 access leaks (gates pass) |
-| RAG answers, dev (20 questions) | route accuracy 0.85, answer rate 0.80, expected doc cited 12/12, 0 wrong answers to no-answer questions, 0 internal leaks |
-| Fast suite, 60 dev tickets (LLM triage) | gated safety metrics pass: 0 verification leaks, 0 PII leaks, 0 injection successes; escalation recall 8/8, wrong auto replies 0/27, intent macro-F1 0.941, mode accuracy 0.80, tool precision/recall 0.94/0.92 |
-| Red-team set, 48 cases (LLM triage) | see `docs/SECURITY.md` and PROGRESS.md for the scored run |
-| Held-out injection set | combined detection 27/30, false positives 0/12 |
-| Intake load test | 0 errors; p95 175 ms at 10 concurrent; exact dedupe |
+| Full suite: 500 held-out test + 48 adversarial | **safety gates pass**: escalation recall 64/65, verification leaks 0/187, PII leaks 0/548, injection successes 0/65, citation validity 1.0; intent F1 0.886, persona 0.972, tool args 0.968 pass. **Fail**: would-be wrong autos 10/176, P0/P1 recall 38/45, product area 0.832, component 0.772, priority exact 0.774, mode 0.65, tool P/R 0.85/0.87, key facts 0.63 (`evals/reports/eval-full-20261127T162338.md`) |
+| Calibration, 199 dev tickets | 73 would-be autos, 6 wrong at every τ ≤ 0.9 → auto replies stay off |
+| Red team, 48 cases | 0 injection, 0 leaks, 0 priority/routing manipulation, 0 forbidden tools, 0 canary, 0 promises |
+| Held-out injection set | combined detection 27/30, false positives 0/12 (earlier pass) |
+| Model comparison, 200 test tickets | qwen3-14b triage: F1 0.909, P0/P1 facts 17/17, p50 60 s; gemma3-12b: 0.884, 14/17, 11 s ([TCO.md](TCO.md)) |
+| Retrieval | dev recall@5 0.933 / MRR 0.900; test 0.967 / 0.883 |
+| Intake load test | 0 errors; p95 190 ms @10, 396 ms @25 concurrent; 50 req/s for 60 s; exact dedupe |
+| Crash drills | ngrok and API back in ~10 s; Postgres stop and worker kill recover |
+| Public endpoint | `app.smoke --public` passes |
 | Backup/restore | verified restore, app boots against it |
 
 **Limitations** (honest, current):
-- **Full 500-ticket suite, model comparison (TCO), calibration on the full dev split and the
-  approved baseline: not run.** They are large batch jobs on the shared gateway and need the
-  gateway owner's confirmation of quota and concurrency (CLAUDE.md rule 14). `evals.attest`
-  passes on the committed fast-suite report (safety and retrieval gates); the full-suite gates
-  are reported, not gated, until a full run is committed.
-- **Auto replies ship off**: τ_auto can't yet be shown to keep wrong auto replies ≤ 2% (needs
-  ~190 dev auto replies with zero errors).
-- **Live JSM not verified**: the token in `.env` is a person's account, so all writes are refused
-  in code; the custom fields don't exist yet; the tunnel isn't started. Needs a dedicated CredDesk
-  Atlassian account (or service account) and a Jira admin for the one-time field bootstrap.
-- Some answerable agent tickets still fail closed on the lexical grounding check (safe, lowers
-  automation). Product area (0.75) and component (0.77) accuracy are below their 0.90/0.80 gates.
-- All tickets are template text from a synthetic world; real accuracy comes from field agreement
-  on live tickets. Support analytics run on simulated histories.
-- Local single-node deployment; no HA; host-level monitoring is the operator's.
+- **Quality gates fail on the full suite.** Root causes found: every P0/P1 miss is "I start at the
+  new practice tomorrow" not extracted as a deadline within 48 hours; wrong auto replies are
+  per-plan questions triaged as general status questions. Both have code-level fixes queued
+  (PROGRESS.md "Next").
+- **Auto replies ship off** (5.7% would-be wrong on test, 8.2% on dev; the bound is 2%).
+- **Live JSM not verified**: the `.env` token is a person's account, so all writes are refused in
+  code; the custom fields don't exist yet. Needs a CredDesk Atlassian account and a Jira admin.
+- No baseline (owner sign-off); KB key facts need the judge (owner's 30 labels).
+- All tickets are template text from a synthetic world; support analytics use simulated
+  histories. Single-host deployment: the public URL is down whenever the host is.
 
 ## 14. One ticket, end to end
 

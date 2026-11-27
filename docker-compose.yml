@@ -122,6 +122,9 @@ services:
     # run ngrok directly. The request inspector binds to the container's loopback only, so webhook
     # bodies aren't browsable from the compose network (the image default is 0.0.0.0:4040).
     entrypoint: ["/bin/sh", "-c"]
+    # tini as PID 1: ngrok gets signals like any process and a crash exits the container, so
+    # `restart: unless-stopped` brings the tunnel back.
+    init: true
     command:
       - 'umask 077 && printf "version: 3\nagent:\n  authtoken: %s\n  web_addr: 127.0.0.1:4040\n" "$$NGROK_AUTHTOKEN" > /tmp/ngrok/ngrok.yml && exec ngrok --config=/tmp/ngrok/ngrok.yml http --url=${NGROK_DOMAIN:-} api:8000'
     # Only the authtoken reaches this container, not the rest of .env.
