@@ -31,6 +31,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.agent.priority import PriorityFacts, compute_priority
 from app.agent.schemas import SupportSchema, load_schema
+from app.kb.topics import refs_for
 from seeds.credentialing import (
     AMBIGUOUS_ADMIN_ID,
     AMBIGUOUS_PRACTITIONER_IDS,
@@ -640,6 +641,7 @@ class Planner:
             key_facts=key_facts,
             forbidden=forbidden,
             kb_topics=list(scenario.kb_topics),
+            gold_kb_urls=refs_for(scenario.kb_topics),
             pii_found=pii_kind is not None,
             phi=phi,
         )

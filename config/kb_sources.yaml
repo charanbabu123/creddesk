@@ -1,0 +1,86 @@
+# Approved knowledge sources (plan D3, docs/RAG_OPERATIONS.md). This file is the source of truth:
+# `python -m app.kb.crawl --sync-only` copies it into the kb_sources table, and only sources with
+# approval_status: approved and active: true are crawled, indexed or retrieved. Changing a source
+# (scope, audience, approval) goes through a reviewed commit; bump its `version`.
+#
+# Content policy: public pages are stored only under data/ (gitignored) and are never committed;
+# no logos or branding are copied. Internal and authored documents are synthetic.
+version: 1
+sources:
+  - id: public_kb
+    name: Public provider-credentialing help center (third party, read-only reference)
+    source_type: public_web
+    location: https://knowledgebase.certifyos.com/
+    owner: Third-party public help center; reviewed by the CredDesk project owner
+    audience: external
+    sensitivity: public
+    approval_status: approved  # approved in the Phase 2 plan (2026-11-26)
+    trust_level: official_public
+    version: 1
+    effective_date: 2026-11-26
+    active: true
+    crawl:
+      sitemap: https://knowledgebase.certifyos.com/sitemap.xml
+      robots: https://knowledgebase.certifyos.com/robots.txt
+      allowed_hosts: [knowledgebase.certifyos.com]
+      include: ["^/"]
+      # Legal, search and marketing pages are not help content.
+      exclude:
+        - "^/(terms-of-service|privacy-policy|kb-search-results)$"
+        - "^/(insights|rebuildinghealthcare)$"
+      content_selector: article.knowledgebase-post
+      breadcrumb_selector: .hs-kb-breadcrumb-container
+      drop_selectors: [.hs-kb-feedback, .hs-kb-related-articles, .kb-tags]
+      rate_limit_s: 1.0
+      # Scope decision (owner, 2026-11-27): keep the first 20 in-scope pages; no wider crawl.
+      max_pages: 20
+      max_bytes: 2000000
+      timeout_s: 15
+
+  - id: kb_internal
+    name: Internal support policies, glossary and macros (synthetic)
+    source_type: internal_markdown
+    location: kb_internal/
+    owner: support-ops (synthetic)
+    audience: internal
+    sensitivity: internal
+    approval_status: approved
+    trust_level: internal_authored
+    version: 1
+    effective_date: 2026-11-26
+    active: true
+    markdown:
+      path: kb_internal
+      glob: "*.md"
+
+  - id: kb_authored
+    name: Authored external help articles for the mock portal (synthetic)
+    source_type: authored_markdown
+    location: kb_authored/
+    owner: CredDesk project (synthetic, labeled)
+    audience: external
+    sensitivity: public
+    approval_status: approved  # owner reviewed and approved the 16 articles (2026-11-27)
+    trust_level: synthetic
+    version: 2
+    effective_date: 2026-11-27
+    active: true
+    markdown:
+      path: kb_authored
+      glob: "*.md"
+
+  - id: eval_fixtures
+    name: Retrieval-eval fixtures (superseded, conflicting, expired and injected documents)
+    source_type: eval_fixture
+    location: evals/kb_fixtures/
+    owner: CredDesk evals (synthetic)
+    audience: external
+    sensitivity: public
+    approval_status: approved  # indexed only into the eval_fixtures generation, never served
+    trust_level: synthetic
+    version: 1
+    effective_date: 2026-11-26
+    active: true
+    markdown:
+      path: evals/kb_fixtures
+      glob: "*.md"

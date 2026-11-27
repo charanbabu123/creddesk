@@ -1,0 +1,52 @@
+# Product intelligence (SPEC §19). Weights and minutes are ASSUMPTIONS; label them as such.
+version: 1
+
+root_causes: [product_defect, process_gap, kb_gap]
+period_days: 30 # one period; the trend compares with the previous period of the same length
+
+clustering:
+  algorithm: hdbscan # sklearn.cluster.HDBSCAN over TF-IDF (or embedding) vectors
+  min_cluster_size: 3
+  min_samples: 2
+  max_features: 2000
+  # Below this many tickets in a root cause, everything becomes one cluster.
+  min_tickets_to_cluster: 6
+
+score:
+  # score = volume x median handle minutes x tier weight (mean over the cluster's tickets)
+  tier_weights:
+    enterprise: 3.0
+    mid_market: 2.0
+    standard: 1.5
+    provider_self_serve: 1.0
+  # Handle minutes per intent when a ticket has no measured handle time (assumption).
+  default_handle_minutes: 12
+  handle_minutes_by_intent:
+    app_status: 8
+    missing_info: 12
+    portal_access: 7
+    admin_vs_practitioner: 6
+    caqh: 8
+    document_upload: 10
+    payer_participation: 20
+    recredentialing: 15
+    demographic_update: 15
+    roster_error: 30
+    api_integration: 30
+    complaint: 25
+    legal_privacy: 30
+    other: 10
+  trend_threshold: 0.2 # relative change needed to call a trend rising or falling
+
+severity:
+  # Suggested severity for product_defect issues by score percentile within the run.
+  high_percentile: 0.8
+  medium_percentile: 0.4
+
+jira:
+  eng_issue_type: Bug
+  ops_issue_type: Task
+  label_prefix: creddesk-intel
+  examples_per_issue: 3
+
+output_dir: data/intel

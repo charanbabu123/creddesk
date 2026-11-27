@@ -23,8 +23,21 @@ Mask = Callable[[Any], Any]
 
 
 def default_mask(value: Any) -> Any:
-    """Gateway/secret scrub today; Phase 1 chains the PII redactor in front of it."""
-    return get_scrubber().scrub_obj(value)
+    """Span masking hook (SPEC §22), applied before spans reach Postgres or Langfuse: redact
+    SSNs, DOBs, MRNs and patient details in every string, then scrub the gateway host and
+    secrets. Every tracer gets this by default, not only the agent's."""
+    from app.guardrails.redaction import redact_text
+
+    def _walk(item: Any) -> Any:
+        if isinstance(item, str):
+            return redact_text(item)
+        if isinstance(item, dict):
+            return {k: _walk(v) for k, v in item.items()}
+        if isinstance(item, list | tuple):
+            return [_walk(v) for v in item]
+        return item
+
+    return get_scrubber().scrub_obj(_walk(value))
 
 
 def _now() -> datetime:

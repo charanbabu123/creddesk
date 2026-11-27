@@ -1,0 +1,35 @@
+{
+  "generated_at": "2026-11-27T02:59:55+00:00",
+  "status": "not_run",
+  "note": "model comparison not run: the gateway's chat models are unavailable and the batch needs owner approval",
+  "models": [],
+  "baseline": {
+    "model": "tfidf-logreg (zero GPU)",
+    "text_source": [
+      "template"
+    ],
+    "n": 500,
+    "per_field_accuracy": {
+      "intent": 0.94,
+      "product_area": 0.964,
+      "persona": 0.966,
+      "component": 0.952,
+      "request_type": 0.958,
+      "sentiment": 0.93,
+      "priority": 0.934
+    },
+    "intent_macro_f1": 0.8822,
+    "cost_per_1k_usd": 0.0,
+    "note": "measured on this machine; CPU only"
+  },
+  "assumptions": {
+    "label": "assumption",
+    "gpu_hourly_usd": 1.2,
+    "gpu_shared": true,
+    "ops_hours_per_month": 4,
+    "ops_hourly_usd": 85,
+    "tickets_per_month": 2000,
+    "source": "config/pricing.yaml"
+  },
+  "formula": "1000 x gpu_hourly_usd / tickets_per_hour + 1000 x ops_hours_per_month x ops_hourly_usd / tickets_per_month"
+}

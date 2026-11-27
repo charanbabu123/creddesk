@@ -1,7 +1,9 @@
 """JSON logging with `ticket_key` and `trace_id` from contextvars, plus gateway/secret scrubbing.
 
 Never log raw ticket bodies (CLAUDE.md rule 3). The `GatewayScrubFilter` sits on the root handler,
-so records from every logger (uvicorn, sqlalchemy, openai) pass through it.
+and `configure_logging` makes uvicorn's loggers propagate to it (uvicorn's own config doesn't), so
+records from every logger (uvicorn, sqlalchemy, openai) pass through it. Access-log lines also lose
+their query string.
 """
 
 from __future__ import annotations
@@ -112,11 +114,31 @@ class JsonFormatter(logging.Formatter):
         return scrubber.scrub(line) if scrubber.active else line
 
 
+class AccessLogQueryFilter(logging.Filter):
+    """Drops the query string from uvicorn access-log records.
+
+    uvicorn logs `(client, method, full_path, http_version, status)` as args, and `full_path`
+    includes the query string, which may carry the JSM webhook token (SPEC §10).
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) == 5 and isinstance(args[2], str):
+            record.args = (args[0], args[1], args[2].split("?", 1)[0], args[3], args[4])
+        return True
+
+
+_ACCESS_QUERY_FILTER = AccessLogQueryFilter()
+# uvicorn's default config gives these loggers their own handlers with propagate=False
+# (uvicorn/config.py LOGGING_CONFIG), which would bypass the scrub filter on the root handler.
+_UVICORN_LOGGERS = ("uvicorn", "uvicorn.error", "uvicorn.access")
+
 _configured_handler: logging.Handler | None = None
 
 
 def configure_logging(level: str = "INFO", scrubber: Scrubber | None = None) -> None:
-    """Install one JSON handler on the root logger (idempotent)."""
+    """Install one JSON handler on the root logger (idempotent) and route uvicorn's loggers
+    through it, so every record passes the scrub filter."""
     global _configured_handler
     root = logging.getLogger()
     if _configured_handler is not None:
@@ -129,3 +151,8 @@ def configure_logging(level: str = "INFO", scrubber: Scrubber | None = None) -> 
     _configured_handler = handler
     for noisy in ("httpx", "httpx2", "httpcore", "openai", "urllib3"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
+    for name in _UVICORN_LOGGERS:
+        uv_logger = logging.getLogger(name)
+        uv_logger.handlers.clear()
+        uv_logger.propagate = True
+    logging.getLogger("uvicorn.access").addFilter(_ACCESS_QUERY_FILTER)

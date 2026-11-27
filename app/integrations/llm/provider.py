@@ -30,9 +30,26 @@ if TYPE_CHECKING:
     import httpx2
 
 PASSTHROUGH_HEADER = "x-bf-passthrough-extra-params"
+# Bifrost auto-attaches every configured MCP tool (and the MCP servers' instructions) to each chat
+# request unless the request narrows the set. On 2026-11-26 the shared gateway gained MCP clients:
+# gemma3-12b then failed with a vLLM 400 ("auto" tool choice requires a tool-call parser) and
+# qwen3-14b was billed ~16,370 extra prompt tokens per call. CredDesk's LLM calls never use
+# gateway-side tools (LLM tools are CredDesk's own read-only functions, CLAUDE.md rule 4), so every
+# request names a client and a tool that match nothing. Non-empty values on purpose: an empty value
+# also blocks all tools, but only while proxies forward empty headers; a blank list means "no
+# filter" (all tools). Headers can only narrow what the gateway allows, never widen it.
+# https://docs.getbifrost.ai/mcp/filtering.md
+# https://raw.githubusercontent.com/maximhq/bifrost/main/transports/bifrost-http/lib/ctx.go
+MCP_INCLUDE_CLIENTS_HEADER = "x-bf-mcp-include-clients"
+MCP_INCLUDE_TOOLS_HEADER = "x-bf-mcp-include-tools"
+NO_GATEWAY_TOOLS_HEADERS: dict[str, str] = {
+    MCP_INCLUDE_CLIENTS_HEADER: "creddesk-none",
+    MCP_INCLUDE_TOOLS_HEADER: "creddesk-none-none",
+}
 UPSTREAM_LATENCY_HEADER = "x-bifrost-upstream-latency-ms"
 ROUTED_MODEL_HEADER = "x-bifrost-routing-info-model"
-ROUTED_PROVIDER_HEADER = "x-bifrost-routing-info-provider"
+# Names the operator's upstream machine (seen: host labels and a private IP): dropped on receipt.
+_DROPPED_HEADERS = frozenset({"x-bifrost-routing-info-provider"})
 
 _CONTEXT_MARKERS = (
     "maximum context length",
@@ -171,6 +188,11 @@ def map_openai_error(exc: Exception) -> ProviderError:
     return ProviderError("other", scrub(f"{type(exc).__name__}: {exc}")[:500])
 
 
+def response_headers(raw: Any) -> dict[str, str]:
+    """Lower-cased response headers without the ones that must never be kept."""
+    return {k.lower(): v for k, v in raw.items() if k.lower() not in _DROPPED_HEADERS}
+
+
 def _int_header(headers: dict[str, str], name: str) -> int | None:
     value = headers.get(name)
     if value is None:
@@ -212,6 +234,7 @@ class BifrostProvider:
             timeout=timeout_s,
             max_retries=0,  # retries live in app.integrations.llm.retry
             http_client=http_client,
+            default_headers=NO_GATEWAY_TOOLS_HEADERS,
         )
 
     def _kwargs(self, request: ChatRequest) -> dict[str, Any]:
@@ -242,7 +265,7 @@ class BifrostProvider:
         except openai.OpenAIError as exc:
             raise map_openai_error(exc) from None
         latency_ms = int((self._clock() - started) * 1000)
-        headers = {k.lower(): v for k, v in raw.headers.items()}
+        headers = response_headers(raw.headers)
         if not completion.choices:
             raise ProviderError("other", "response had no choices")
         choice = completion.choices[0]
@@ -266,11 +289,10 @@ class BifrostProvider:
             ]
         usage = completion.usage
         reasoning = _extra(message, "reasoning") or _extra(message, "reasoning_content")
-        routed_model = headers.get(ROUTED_MODEL_HEADER)
-        routed_provider = headers.get(ROUTED_PROVIDER_HEADER)
-        resolved = completion.model or None
-        if routed_model:
-            resolved = f"{routed_provider}/{routed_model}" if routed_provider else routed_model
+        # Only the routed model name is kept. The routing-provider header names the operator's
+        # upstream machine (seen: host labels and a private IP), so it is never read, stored,
+        # logged or traced.
+        resolved = headers.get(ROUTED_MODEL_HEADER) or completion.model or None
         return ChatResponse(
             content=message.content,
             tool_calls=tool_calls,

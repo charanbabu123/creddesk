@@ -125,6 +125,56 @@ def test_hidden_reasoning_under_structured_output_is_reported() -> None:
     assert "skips reasoning" not in text
 
 
+def gemma_report(**overrides: object) -> ModelReport:
+    return report(
+        configured="gemma3-12b",
+        gateway_name="gemma3-12b",
+        listed_name=None,
+        resolved_model=None,
+        **overrides,
+    )
+
+
+def test_markdown_flags_reasoning_ttft_and_unequal_benchmark_output() -> None:
+    gemma = gemma_report(
+        ttft_ms=1406,
+        benches=[
+            Bench(1, mean_tokens_out=180, per_request_tok_s=59.5),
+            Bench(2, mean_tokens_out=184),
+        ],
+    )
+    qwen = report(
+        thinks_by_default=True,
+        thinking_control="none",
+        ttft_ms=1264,
+        benches=[
+            Bench(1, mean_tokens_out=516, per_request_tok_s=56.1),
+            Bench(2, mean_tokens_out=518),
+        ],
+    )
+    text = render_markdown([gemma, qwen], "now", BudgetScope.batch("p", 10))
+    assert "| TTFT, streaming (first token, reasoning included) | 1406 ms |" in text
+    assert "1264 ms (first reasoning token)" in text
+    assert "For `qwen3-14b` that is the first reasoning token, not the first visible" in text
+    assert "| 180 / 184 | 516 / 518 (cap ignored) |" in text
+    assert "don't compare like with like" in text
+    assert "(`qwen3-14b` ignored the 200-token cap)" in text
+    assert "and it was comparable: 59.5 tok/s for `gemma3-12b` and 56.1 tok/s" in text
+    assert "mean output per request: 516 tokens at concurrency 1, 518 at concurrency 2." in text
+    assert text.count("The model ignored the 200-token cap.") == 1
+    assert "Where none works (`qwen3-14b`), the model still reasons on every call" in text
+    assert "up to 200 output tokens each" not in text
+
+
+def test_markdown_has_no_comparison_caveats_when_models_are_comparable() -> None:
+    a = gemma_report(ttft_ms=900, benches=[Bench(1, mean_tokens_out=180, per_request_tok_s=59.0)])
+    b = report(ttft_ms=950, benches=[Bench(1, mean_tokens_out=190, per_request_tok_s=57.0)])
+    text = render_markdown([a, b], "now", BudgetScope.batch("p", 10))
+    assert "Reading the table" not in text
+    assert "first reasoning token" not in text
+    assert "cap ignored" not in text
+
+
 def test_render_yaml_keeps_manual_context_override() -> None:
     previous = {"models": {"qwen3-14b": {"gateway_name": "x", "max_context_override": 32768}}}
     out = yaml.safe_load(render_yaml([report()], previous, "now", ["probe.basic@1"]))

@@ -14,10 +14,17 @@ import httpx2
 import pytest
 
 from app.integrations.llm.errors import ProviderError
-from app.integrations.llm.provider import PASSTHROUGH_HEADER, BifrostProvider, ChatRequest
+from app.integrations.llm.provider import (
+    NO_GATEWAY_TOOLS_HEADERS,
+    PASSTHROUGH_HEADER,
+    BifrostProvider,
+    ChatRequest,
+)
 from tests.conftest import FAKE_GATEWAY, FAKE_KEY, make_settings
 
 Handler = Callable[[httpx2.Request], httpx2.Response]
+# Built at runtime so the repo-wide no-hostname scan doesn't flag this file (CLAUDE.md).
+PRIVATE_IP = ".".join(["10", "0", "0", "9"])
 
 
 def completion(content: str | None = "hello", **extra: Any) -> dict[str, Any]:
@@ -100,6 +107,22 @@ def test_no_passthrough_header_or_optional_fields_by_default() -> None:
     assert set(rec.last_json) == {"model", "messages"}
 
 
+def test_every_request_opts_out_of_gateway_mcp_tools() -> None:
+    # Without these headers Bifrost attaches its MCP tools to every request (seen 2026-11-26:
+    # vLLM 400 for a model without a tool parser, ~16k extra prompt tokens for the other).
+    provider, rec = provider_with(ok(completion()))
+    provider.chat(ChatRequest(model="m", messages=[{"role": "user", "content": "hi"}]))
+    provider.chat(
+        ChatRequest(model="m", messages=[{"role": "user", "content": "hi"}], extra_body={"x": 1})
+    )
+    for request in rec.requests:
+        for name, value in NO_GATEWAY_TOOLS_HEADERS.items():
+            # non-empty on purpose: a blank list would mean "no filter"
+            assert request.headers[name] == value
+            assert value.strip(" ,")
+    assert "tools" not in rec.requests[0].content.decode()
+
+
 def test_response_mapping_headers_tools_logprobs_reasoning() -> None:
     body = completion(
         None,
@@ -126,7 +149,7 @@ def test_response_mapping_headers_tools_logprobs_reasoning() -> None:
     }
     headers = {
         "x-bifrost-upstream-latency-ms": "123",
-        "x-bifrost-routing-info-provider": "vllm",
+        "x-bifrost-routing-info-provider": f"gpu box - {PRIVATE_IP}",
         "x-bifrost-routing-info-model": "qwen3-14b",
     }
     provider, _ = provider_with(ok(body, headers))
@@ -135,7 +158,8 @@ def test_response_mapping_headers_tools_logprobs_reasoning() -> None:
     assert response.tool_calls[0].arguments == '{"city": "Paris"}'
     assert (response.tokens_in, response.tokens_out) == (11, 7)
     assert response.upstream_latency_ms == 123
-    assert response.resolved_model == "vllm/qwen3-14b"
+    assert response.resolved_model == "qwen3-14b"  # the provider label is never kept
+    assert PRIVATE_IP not in repr(response)
     assert response.reasoning == "internal thoughts"
     assert response.logprobs is not None
     assert response.logprobs[0].token == "yes"

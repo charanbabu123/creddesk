@@ -6,11 +6,16 @@ readme = "CLAUDE.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.14",
+    "beautifulsoup4>=4.12",
+    "defusedxml>=0.7.1",
     "faker>=30",
     "fastapi>=0.115",
     "fastembed>=0.5",
     "httpx>=0.28",
+    "langgraph>=0.2",
+    "mcp>=1.2",
     "openai>=1.60",
+    "pgvector>=0.5.1",
     "psycopg[binary]>=3.2",
     "pydantic>=2.10",
     "pydantic-settings>=2.7",
@@ -47,6 +52,9 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "S", "PT"]
 "seeds/**" = ["S311"]
 "discovery/**" = ["S311"]
 "evals/**" = ["S311"]
+# The retriever composes SQL from constant fragments (_FROM, _FILTER, fixed tsquery forms);
+# every value is a bound parameter (tests/db/test_kb_retrieval.py covers hostile query text).
+"app/kb/retriever.py" = ["S608"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["app", "tests"]
@@ -58,7 +66,7 @@ plugins = ["pydantic.mypy"]
 files = ["app", "seeds", "discovery", "evals"]
 
 [[tool.mypy.overrides]]
-module = ["fastembed", "fastembed.*", "sklearn", "sklearn.*"]
+module = ["fastembed", "fastembed.*", "sklearn", "sklearn.*", "defusedxml", "defusedxml.*"]
 ignore_missing_imports = true
 
 [tool.pydantic-mypy]

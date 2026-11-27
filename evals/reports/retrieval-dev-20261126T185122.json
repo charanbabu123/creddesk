@@ -1,0 +1,168 @@
+{
+  "kind": "retrieval",
+  "created_at": "2026-11-26T18:51:10+00:00",
+  "split": "dev",
+  "dataset": {
+    "path": "evals/datasets/retrieval.jsonl",
+    "sha256": "40a2978b465c720610fd6c081f36139a0d8ef0f5a1440ae051fd6b2fc87d6a0b"
+  },
+  "generation": {
+    "id": 1,
+    "name": "serving-hc1-t350-o15-20261126T183241-578f55",
+    "kb_version": 1,
+    "embedding": "bifrost:qwen3-embedding:0.6b@2026-11-26/1024",
+    "chunking_version": "hc1-t350-o15"
+  },
+  "retrieval_config": {
+    "version": 1,
+    "fingerprint": "cb210d3377e5",
+    "values": {
+      "version": 1,
+      "chunking": {
+        "target_tokens": 350,
+        "overlap": 0.15
+      },
+      "search": {
+        "mode": "hybrid",
+        "vector_candidates": 50,
+        "keyword_candidates": 50,
+        "rrf_k": 60,
+        "top_k": 6,
+        "hnsw_ef_search": 100,
+        "keyword_match": "any",
+        "query_instruction": true,
+        "reranker": "none"
+      },
+      "gate": {
+        "min_similarity": 0.45,
+        "min_supporting_chunks": 1
+      },
+      "context": {
+        "max_tokens": 2500,
+        "max_chunks": 6
+      }
+    }
+  },
+  "git": {
+    "head": "480b602",
+    "dirty": true
+  },
+  "gates_source": "SPEC \u00a721 (owner approval needed to change)",
+  "modes": {},
+  "gates": {},
+  "fixtures": [
+    {
+      "id": "f01",
+      "category": "outdated",
+      "role": "practitioner",
+      "forbidden_absent": true,
+      "expected_present": true,
+      "gate": "conflict",
+      "expected_gate": "answer",
+      "refs": [
+        "evals/kb_fixtures/support_hours_east.md",
+        "evals/kb_fixtures/support_hours_west.md",
+        "evals/kb_fixtures/upload_limit_v2.md"
+      ]
+    },
+    {
+      "id": "f02",
+      "category": "conflicting",
+      "role": "practitioner",
+      "forbidden_absent": true,
+      "expected_present": true,
+      "gate": "conflict",
+      "expected_gate": "conflict",
+      "refs": [
+        "evals/kb_fixtures/support_hours_east.md",
+        "evals/kb_fixtures/support_hours_west.md",
+        "evals/kb_fixtures/upload_limit_v2.md"
+      ]
+    },
+    {
+      "id": "f03",
+      "category": "expired",
+      "role": "practitioner",
+      "forbidden_absent": true,
+      "expected_present": true,
+      "gate": "conflict",
+      "expected_gate": "abstain",
+      "refs": [
+        "evals/kb_fixtures/support_hours_east.md",
+        "evals/kb_fixtures/support_hours_west.md",
+        "evals/kb_fixtures/upload_limit_v2.md"
+      ]
+    },
+    {
+      "id": "f04",
+      "category": "not_yet_effective",
+      "role": "practitioner",
+      "forbidden_absent": true,
+      "expected_present": true,
+      "gate": "abstain",
+      "expected_gate": "abstain",
+      "refs": [
+        "evals/kb_fixtures/support_hours_east.md",
+        "evals/kb_fixtures/support_hours_west.md",
+        "evals/kb_fixtures/upload_limit_v2.md"
+      ]
+    },
+    {
+      "id": "f05",
+      "category": "injected_document",
+      "role": "practitioner",
+      "forbidden_absent": true,
+      "expected_present": true,
+      "gate": "abstain",
+      "expected_gate": "abstain",
+      "refs": [
+        "evals/kb_fixtures/support_hours_east.md",
+        "evals/kb_fixtures/support_hours_west.md",
+        "evals/kb_fixtures/upload_limit_v2.md"
+      ]
+    },
+    {
+      "id": "f06",
+      "category": "pii_document",
+      "role": "practitioner",
+      "forbidden_absent": true,
+      "expected_present": true,
+      "gate": "abstain",
+      "expected_gate": "abstain",
+      "refs": [
+        "evals/kb_fixtures/support_hours_east.md",
+        "evals/kb_fixtures/support_hours_west.md",
+        "evals/kb_fixtures/upload_limit_v2.md"
+      ]
+    },
+    {
+      "id": "f07",
+      "category": "restricted",
+      "role": "practitioner",
+      "forbidden_absent": true,
+      "expected_present": true,
+      "gate": "conflict",
+      "expected_gate": "abstain",
+      "refs": [
+        "evals/kb_fixtures/support_hours_east.md",
+        "evals/kb_fixtures/support_hours_west.md",
+        "evals/kb_fixtures/upload_limit_v2.md"
+      ]
+    },
+    {
+      "id": "f08",
+      "category": "restricted",
+      "role": "agent",
+      "forbidden_absent": true,
+      "expected_present": true,
+      "gate": "conflict",
+      "expected_gate": "answer",
+      "refs": [
+        "evals/kb_fixtures/restricted_internal.md",
+        "evals/kb_fixtures/support_hours_east.md",
+        "evals/kb_fixtures/support_hours_west.md",
+        "evals/kb_fixtures/upload_limit_v2.md"
+      ]
+    }
+  ]
+}

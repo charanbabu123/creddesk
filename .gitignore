@@ -24,3 +24,6 @@ dashboard/dist/
 # OS
 .DS_Store
 Thumbs.db
+
+# RAG answer reports quote text derived from crawled KB pages (CLAUDE.md rule 12): local only
+evals/reports/rag-answers-*.json

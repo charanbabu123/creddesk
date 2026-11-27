@@ -41,7 +41,7 @@ def test_fake_embedder_is_deterministic_and_normalized() -> None:
     embedder = FakeEmbedder()
     a, b = embedder.embed_documents(["credentialing status", "credentialing status"])
     assert a == b
-    assert len(a) == 384
+    assert len(a) == 1024  # the gateway dimension (ADR-007)
     assert math.isclose(sum(x * x for x in a), 1.0, rel_tol=1e-9)
     assert embedder.embed_query("other") != a
 

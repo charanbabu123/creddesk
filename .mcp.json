@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "creddesk": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "python", "-m", "app.mcp_server"]
+    }
+  }
+}

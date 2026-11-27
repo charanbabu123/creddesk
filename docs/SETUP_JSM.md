@@ -39,14 +39,58 @@ The examples use the project key `CRED`; if you pick another key, replace it eve
 ## 2. CredDesk's own Atlassian account
 
 CredDesk writes through its own account, never yours, so the changelog can tell AI changes from
-people's (CLAUDE.md rule 5).
+people's (CLAUDE.md rule 5). **This is enforced in code** (2026-11-27): every JSM and Jira write
+first checks that `GET /rest/api/3/myself` returns `JSM_BOT_ACCOUNT_ID`. With that variable empty,
+or a token belonging to anyone else, all writes (comments, fields, labels, transitions, request
+and issue creation) raise `JSMIdentityError` before any request is sent; reads still work, so the
+read-only checks in this guide run with any token. The webhook loop guard uses the same id.
 
+Choose one of two identities:
+
+**A. A dedicated user account (simplest; works on JSM Free).**
 1. Sign up a new Atlassian account with your 6th address (the one not in `DEMO_EMAILS`), named
    e.g. "CredDesk AI".
-2. Invite it to the site and make it an **agent** on the `CRED` service space.
+2. Invite it to the site and make it an **agent** on the `CRED` service space (it uses one of the
+   3 Free agent seats).
 3. Logged in **as CredDesk**, create an API token (Atlassian account settings → Security → API
-   tokens). Put `JSM_EMAIL` (CredDesk's address) and `JSM_API_TOKEN` in `.env`. Never paste the
-   token anywhere else.
+   tokens). Put `JSM_EMAIL` (CredDesk's address) and `JSM_API_TOKEN` in `.env`.
+4. Put its account id in `JSM_BOT_ACCOUNT_ID` (the id at the end of its profile URL, or
+   `accountId` from `/rest/api/3/myself` while logged in as it). The id is not a secret.
+
+**B. An Atlassian service account** (admin.atlassian.com → Directory → Service accounts; 5 free
+per organization, no user license).
+- It authenticates only with **scoped** API tokens (classic tokens get 401) and must call
+  `https://api.atlassian.com/ex/jira/<cloudId>` instead of the site URL: set `JSM_BASE_URL` to
+  that. Tokens expire after 1–365 days and their scopes can't be changed after creation, so
+  schedule rotation (docs/OPERATIONS.md).
+  ([service accounts](https://support.atlassian.com/user-management/docs/understand-service-accounts/),
+  [tokens](https://support.atlassian.com/user-management/docs/manage-api-tokens-for-service-accounts/),
+  [401 on the site URL](https://support.atlassian.com/atlassian-cloud/kb/401-unauthorized-error-when-service-account-accesses-jira-or-confluence-api/))
+- **Unverified** in official docs (community reports only): whether a service account can hold the
+  JSM agent role needed for internal notes and `raiseOnBehalfOf`. Try it in the sandbox first;
+  fall back to option A if it can't.
+
+Never paste either token anywhere but `.env`.
+
+### Least privilege
+
+What CredDesk needs on the `CRED` project, and nothing else
+([JSM permissions](https://support.atlassian.com/jira-service-management-cloud/docs/customize-jira-service-management-permissions)):
+
+| CredDesk does | Permission |
+|---|---|
+| Read requests, changelog, SLAs; reconcile its own comments | Browse Projects |
+| Public replies and internal notes | Add Comments (+ agent role for internal notes) |
+| Set the nine AI fields, labels, priority | Edit Issues |
+| Move an auto-replied ticket to Waiting for customer | Transition Issues |
+| Widget escalation (`raiseOnBehalfOf`) | Create Issues (agent) |
+| Product-intelligence issues in ENG/OPS (only with `INTEL_DRY_RUN=false`) | Create + Edit Issues there |
+
+Withhold: Administer Projects, Delete Issues, Delete All/Own Comments, global Administer Jira
+(except the one bootstrap run in section 3), user management. **JSM Free caveat:** permission
+schemes can't be customized on Free ("everyone with access administers every space"), so least
+privilege can only be documented there, not enforced; on Standard or above, apply the table above
+with a permission scheme.
 
 ## 3. Custom fields (bootstrap)
 
@@ -173,6 +217,19 @@ CredDesk deduplicates on it. Jira retries up to 5 times (on 408, 409, 425, 429, 
 5–15 minutes apart), so duplicates can happen. CredDesk drops events authored by its own account
 (the loop guard).
 
+**Tunnel (Phase 7).** The webhook reaches the local stack through the `tunnel` compose service
+(ngrok with the free static domain), started with `docker compose --profile tunnel up -d --build`.
+
+- Webhook URL: `https://<NGROK_DOMAIN>/webhooks/jsm` — substitute your own static domain; never
+  commit it.
+- The tunnel publishes no local port; it forwards the domain to `api:8000` inside the compose network.
+- On the tunnel host the API answers only `POST /webhooks/jsm` and `GET /health`. Every other path
+  (dashboard, `/portal`, assist, admin, metrics, reports) returns a bare 404 there
+  (`app/core/tunnel.py`, tested in `tests/unit/test_tunnel.py`; the smoke test re-checks it live).
+- Check it after startup: `curl -s -o /dev/null -w "%{http_code}" https://<NGROK_DOMAIN>/health`
+  → 200, and the same for `/dashboard/` → 404.
+- Without the `tunnel` profile no JSM webhook reaches CredDesk; replay mode still works.
+
 ## 10. Automation review
 
 Space settings → Automation → Legacy automation. Turn off every default rule CredDesk doesn't need
@@ -202,12 +259,16 @@ With `.env` filled in, run:
 `uv run python -m app.integrations.jsm.bootstrap --lookup-service-desk CRED`
 
 It prints `JSM_SERVICE_DESK_ID=<id>`; put that in `.env`.
+A **403** here (seen 2026-11-27) means the token's account can't see the service space through the
+Service Desk API: it must be an agent on `CRED` (section 2). It also showed that the token in use
+was not CredDesk's account.
 ([service desk API](https://developer.atlassian.com/cloud/jira/service-desk/rest/api-group-servicedesk/))
 
 ## 13. Done when
 
 - [ ] Company-managed `CRED` service space, plus the ENG and OPS Jira projects; keys in `.env`
-- [ ] CredDesk's account is an agent; `JSM_EMAIL`, `JSM_API_TOKEN` and `JSM_BASE_URL` in `.env`
+- [ ] CredDesk's account is an agent; `JSM_EMAIL`, `JSM_API_TOKEN`, `JSM_BASE_URL` and
+      `JSM_BOT_ACCOUNT_ID` in `.env`
 - [ ] Bootstrap applied, `config/jsm_mapping.yaml` committed, admin access revoked
 - [ ] The nine fields on the view and edit screens, not on customer forms
 - [ ] Six request types, with no priority on their forms

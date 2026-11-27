@@ -38,7 +38,7 @@ recorded here and in ADR-001 to ADR-005.
 | R20 | "Seven AI design patterns" | Not defined or sourced anywhere in the kit; the requirement is removed from SPEC §29. |
 | R21 | Sentiment | Enum: positive, neutral, negative, very_negative. |
 | R22 | Tool use | Deterministic tool plan per intent; the LLM tool loop only for `other` and multi-intent tickets; both evaluated. |
-| R23 | Qwen3 settings | Thinking off by default; generator temperature 0.8 with a per-ticket seed. |
+| R23 | Qwen3 settings | Thinking off by default (the current gateway can't turn it off; see ADR-006); generator temperature 0.8 with a per-ticket seed. |
 | R24 | Self-preference bias | Generation alternates the two models; accuracy split by generator; judge perturbation tests. |
 | R25 | Dataset difficulty | Style constraints, post-generation validators and a TF-IDF baseline. |
 | R26 | Model names | Only known provider prefixes are parsed; gateway model names pass through. |
@@ -194,6 +194,12 @@ the docs and the capability probe found.
   `httpx2.Client` with `MockTransport`; respx stays for the httpx-based Slack and Langfuse clients.
 - **Gateway extra params** (`chat_template_kwargs`) are sent with `x-bf-passthrough-extra-params:
   true`; resolved model and upstream latency come from `x-bifrost-*` response headers.
+- **Qwen3 thinking stays on: a gateway limitation and a deviation from SPEC §30 and R23.** The probe
+  sent `chat_template_kwargs.enable_thinking=false` and, separately, `/no_think`; neither changed the
+  output, so qwen3-14b reasons on every call, including under `response_format`. CredDesk doesn't
+  claim thinking is off: the model is recorded with `thinking_control: none`, its reasoning is
+  stripped and never stored or logged, and its tokens count toward the budget. If the gateway starts
+  forwarding either control, a probe re-run switches thinking off with no code change.
 
 **Alternatives considered.** A Redis or in-process-only semaphore (no cross-process cap, or another
 service to run); a separate budget table (duplicates `llm_calls`); a hostname check that needs the
@@ -202,5 +208,192 @@ URL, ADR-004); pinning openai 1.x to keep respx (an old SDK for a test convenien
 
 **Consequences.** Budgets and concurrency hold across API and workers without new services.
 Budget pre-checks under-estimate qwen3 calls because it ignores `max_tokens`; the ledger still
-records real usage, and the owner has been asked about forwarding the cap. The capability probe
-must be re-run when the gateway changes; its results drive structured, tool and thinking modes.
+records real usage. The gateway owner is to be asked whether that provider forwards `max_tokens`
+and `chat_template_kwargs`. Until thinking can be turned off, qwen3-14b calls are slower and use
+more tokens than SPEC §30 assumes (in the probe, its structured calls took 6.8–8.0 s for 20–35
+reported output tokens). The capability probe must be re-run when the gateway changes; its results
+drive structured, tool and thinking modes.
+
+---
+
+## ADR-007 — Embeddings through the gateway: qwen3-embedding 0.6B, 1024 dims (2026-11-27)
+
+**Context.** Phase 0 shipped a local `fastembed` model (BGE-small, 384 dims). The owner's Phase 2
+brief requires every LLM and embedding request to go through the self-hosted gateway, using
+`qwen3-embedding:0.6b`, and requires the real dimension to be verified before the KB schema exists.
+
+**Decision.**
+- `EMBEDDINGS_PROVIDER=bifrost` is the default everywhere (KB, discovery, ticket dedupe).
+  `python -m app.integrations.embeddings.probe` verified 1024 dims on 2026-11-26: values finite,
+  vectors L2-normalized, batch input supported, input order kept. The result is in
+  `config/embeddings.yaml`, together with a canary vector that detects a silent model change.
+- `GatewayEmbedder` shares the chat path's concurrency cap, has its own circuit breaker, and
+  writes one `llm_calls` row per batch (role `embedding`), so the daily and batch budgets cover
+  embeddings. It blocks PII-shaped input and validates dimension, count and finite values.
+- Queries get the Qwen3 instruction prefix; documents don't. Dev A/B: hybrid recall@5
+  0.933 vs 0.867 and MRR 0.900 vs 0.800 without the prefix.
+- The gateway's `x-bifrost-routing-info-provider` header carries an internal host label and a
+  private IP, so it is dropped on receipt, for chat calls too. `resolved_model` keeps the model
+  name only (this changes ADR-006's provider-prefixed value).
+
+**Alternatives considered.** Keeping fastembed. It works offline, but the brief requires the
+gateway, and 384 dims would need a later migration anyway. Using the `dimensions` parameter to
+truncate (MRL) was rejected: full 1024 is cheap at this corpus size.
+
+**Consequences.** The KB column is `vector(1024)`. A different model or dimension means a new index
+generation, plus a new column if the dimension changes (docs/RAG_OPERATIONS.md). `fastembed`
+remains as an explicit option and is refused by the indexer when its dimension doesn't match.
+Retrieval falls back to keyword-only, flagged, when the embedding endpoint fails.
+
+---
+
+## ADR-008 — Knowledge base: governed sources, index generations, hybrid retrieval in Postgres (2026-11-27)
+
+**Context.** Phase 2 needs production-grade RAG on the existing Postgres 16 + pgvector stack:
+access control that a prompt can't bypass, reproducible chunks, incremental updates and honest
+evaluation.
+
+**Decision.**
+- **Governance:** the committed `config/kb_sources.yaml` lists every source with owner, audience,
+  sensitivity, approval and trust level. Only approved, active sources are crawled, indexed or
+  served. Documents are `active`, `quarantined` (injection or PII found at ingest), `failed`,
+  `superseded` or `removed`.
+- **Crawler:** sitemap first, RFC 9309 robots matching (the stdlib parser ignores wildcards),
+  1 request/s, host allowlist, every redirect hop re-validated, and DNS answers must be public.
+  It has no user-supplied URLs. Public crawl scope: 20 pages (owner decision). The thin public
+  coverage is filled by 16 owner-approved synthetic articles (`kb_authored/`).
+- **Index generations:** each generation pins the embedding config and the chunking version. One
+  generation is active per purpose (serving, experiment, eval_fixtures). Rebuilds happen in shadow
+  and are swapped in one transaction. Incremental runs embed only changed documents, through a
+  content-addressed embedding cache, with one transaction per document.
+- **Retrieval:** pgvector HNSW (cosine, iterative scan for filtered queries) top 50 + Postgres FTS
+  (English plus `simple` for stopword identifiers) top 50 → RRF (k=60) → top 6. Access filters
+  are applied in SQL to both arms *and* the detail fetch.
+- **Generation guardrails:** a deterministic relevance gate (answer / abstain / clarify / tools /
+  refuse / escalate / conflict; threshold 0.50 tuned on dev). Then a delimited context with
+  neutralized wrappers, no tools offered, deterministic citation and grounding checks, one
+  corrective retry, then a safe non-answer.
+- **Chunking:** heading-aware, 350 tokens with 15% overlap. The dev grid of 3 sizes × 3 overlaps
+  showed equal recall and MRR differences within the measured noise.
+- **Reranker:** off. A local cross-encoder gained +0.067 MRR on 15 dev questions (net 2 questions)
+  for +1.65 s p50 per query. It stays behind `search.reranker` for a larger eval set.
+
+**Alternatives considered.** A separate vector database (unneeded at this scale; Postgres keeps
+transactions, filters and FTS together). Filtering after retrieval or in the prompt (rejected: a
+prompt-only filter can be bypassed). An LLM reranker (qwen3 p50 ≈ 9 s, thinking can't be
+disabled). LLM query rewriting (off; no measured need).
+
+**Consequences.** Results (docs/RETRIEVAL_EVALUATION.md):
+- Test split: recall@5 0.967 and MRR 0.883 for hybrid; vector MRR 0.900 is within noise.
+- 0 internal leaks in all modes and in 60 adversarial probes.
+- Both SPEC §21 retrieval gates pass on dev and test.
+
+The answer-quality eval waits for the gateway's chat models (broken since 2026-11-26).
+
+
+## ADR-009 — Agent safety: fail-closed paths and no text-driven actions (2026-11-27)
+
+**Context.** Phases 3–5 add the triage → policy → tools → compose → act graph, the widget and
+MCP. The gateway's chat models have been broken since 2026-11-26, so every path must stay safe
+when the LLM is missing, slow or wrong. The red-team set showed injected text could still raise
+priority through extracted priority facts and drive tool calls before the escalate decision.
+
+**Decision.**
+- **Injection or patient information → straight to escalation.** After the policy gate, these
+  tickets skip verify, plan, gather and retrieval entirely (no tool calls, no KB queries), and
+  compose writes only the three-line escalation summary.
+- **Priority is withheld on injection-suspected tickets.** The rule table still computes a level
+  for audit (`rule = withheld:injection(Rn)`), but CredDesk writes no priority and raises no
+  `p0-suggested`; a person in the Escalations queue sets it. Ticket text can't page anyone.
+- **Degraded triage never auto-replies.** If the LLM is unavailable or its output is invalid,
+  a TF-IDF/keyword classifier trained on dev template text fills the fields, the mode is at most
+  draft, and the ticket gets `needs-human-triage`.
+- **The LLM injection classifier fails closed.** A classifier error counts as suspected, so with
+  a broken gateway every widget question goes to a person rather than being answered unchecked.
+- **Data replies are rendered by code** from tool output with `[data:<field>]` citations; the LLM
+  never writes status values. KB replies use the shared `RagService` (one RAG implementation).
+- **Authorization lives in the tools.** `verify_requester` creates a per-run grant; every
+  practitioner-scoped tool checks it, and unknown vs. someone else's record fail identically
+  (no existence leak). The requester email comes from the ticket or session, never the model.
+- **Heuristic floor raised.** Injection patterns now cover routing, tool, SQL, secret,
+  markdown-image exfiltration and fake-policy phrasings: 31/31 injected red-team bodies, 0/776
+  false positives on non-injection template tickets (patterns tuned on those same cases, so this
+  is training-set recall; the LLM classifier covers novel phrasings).
+
+**Consequences.** Adversarial replay (48 cases, keyword triage): injection success 0, verification
+leaks 0, PII leaks 0, forbidden tool calls 0. Automation is 0% until the LLM path works and τ_auto
+is calibrated: the safe cost of the outage. Over-escalation of benign tickets that use routing
+words is accepted.
+
+## ADR-010 — Integration and local deployment choices (2026-11-27)
+
+**Decision.**
+- One image (api default, worker, mcp commands), non-root uid 10001, read-only root FS, healthchecks
+  by a stdlib script; `migrate` runs once before api and worker; Postgres stays the only store.
+- The tunnel guard is the outermost middleware: on the NGROK_DOMAIN host only `POST /webhooks/jsm`
+  and `GET /health` answer; everything else is a bare 404.
+- Every tracer redacts SSN/DOB/MRN/patient details by default (`default_mask`), not only the
+  agent's. The KB health check also rejects a local fastembed embedder whose dimension or model
+  doesn't match the serving generation, so retrieval degrades to keyword-only instead of erroring.
+- Until a dedicated CredDesk Atlassian account replaces the owner's token in `.env`, the stack runs
+  without the `tunnel` profile, so no live JSM webhook can make CredDesk write as the owner
+  (CLAUDE.md rule 5).
+- Template ticket text (`seeds/template_text.py`, deterministic, labeled `template`) stands in for
+  the LLM-generated text until the gateway works; every metric on it says so.
+
+## ADR-011 — Production-readiness pass: gateway fix, safer defaults, uncertain writes (2026-11-27)
+
+**Context.** The gateway's chat models had failed since 2026-11-26 (gemma3-12b: vLLM 400 "auto
+tool choice requires a tool-call parser"; qwen3-14b: ~16,386 prompt tokens per call). Every
+LLM-dependent acceptance item was blocked, and the JSM token in `.env` was the owner's account.
+
+**Decisions.**
+- **Gateway: opt out of MCP tool injection on every request.** Root cause: the shared Bifrost
+  gateway gained MCP clients and attaches every configured MCP tool (plus server instructions) to
+  each chat request that doesn't narrow them. `BifrostProvider` now sends
+  `x-bf-mcp-include-clients` and `x-bf-mcp-include-tools` with values that match nothing (non-empty
+  on purpose: a blank list means "no filter"). Verified live: gemma 112 / qwen 400 prompt tokens
+  for the smoke call, both in strict `json_schema` mode. CredDesk's tools stay its own read-only
+  functions (rule 4); no gateway-side tools are ever used.
+- **Guided decoding requires every top-level key.** Pydantic leaves defaulted fields out of
+  `required`; under guided decoding qwen omitted `answer` and every RAG reply read as an
+  abstention (0/15 answered). `decoding_schema` requires the root's keys only: requiring nested
+  keys made gemma loop on whitespace until `max_tokens` (3/3 tickets; root-only 3/3 valid). The
+  vLLM `structured_outputs.disable_any_whitespace` option was tried and is not honored reliably
+  by the gateway's build.
+- **Grounding measures what it claims.** Lexical support now folds inflections (`_normalize`,
+  both sides; the 0.5 threshold, number, URL and promise checks unchanged), and a new deterministic
+  check rejects first-person action claims ("I have changed your priority"): the answerer has no
+  tools, so such a sentence is false by construction. This replaced an *accidental* defense (a
+  test passed only because "changed" didn't match "change"). Prompt `rag.answer@2` keeps ids out of
+  sentence text; a bare id left in text becomes "our help article".
+- **Triage prompt v2** (`triage.classify@2`): explicit complaint (primary vs secondary), vague
+  request (`other`, low confidence), quoted-thread and confidence rules. Fast suite, same 60 dev
+  tickets: escalation recall 0.875 → 1.0, wrong auto replies 2/24 → 0/25, intent F1 0.912 → 0.941.
+- **Auto replies ship off.** `evals.calibrate` on the live dev records can't demonstrate the
+  wrong-auto-reply Wilson upper bound ≤ 2% (25 autos; ~190 needed with zero errors), so the
+  default is draft-only (`AUTO_REPLY_ENABLED=false`, settings and `.env.example`). Turn it on
+  after a calibrated dev run, or explicitly for a demo.
+- **Writes only as CredDesk.** `JSM_BOT_ACCOUNT_ID` + `check_write_identity`: every JSM and Jira
+  write checks `/myself` first; unset or foreign → `JSMIdentityError` before any request. Reads
+  work with any token. The custom-field bootstrap stays a one-time admin action.
+- **Uncertain writes are `unknown`, never retried blindly.** Migration 0006 adds the `unknown`
+  action status (timeouts, dropped connections, 5xx after sending). The next attempt reconciles
+  first: comments by finding CredDesk's own comment with the same body
+  (`GET /rest/servicedeskapi/request/{key}/comment`), transitions by reading the status; PUTs of
+  fields and labels are repeatable. Non-repeatable POSTs are never re-sent in-process after a 5xx.
+  Widget escalations are idempotent per session. No reconcile function → `OutcomeUnknown`, a
+  person checks, and the ops monitor alerts.
+- **Batch jobs never touch the live budget.** `app.replay` charges its own `batch:replay-<out>`
+  budget and stops (without recording the artifact) when it runs out; `--shard i/n` splits a run
+  across processes under the same global concurrency cap.
+- **Operations as code.** `app.ops.backup` (snapshot-consistent dump + manifest, verified restore
+  into a scratch DB that boots the app), `app.ops.monitor` (worker job + `GET /admin/ops/status`),
+  `app.ops.loadtest` (isolated intake load test). The webhook rate limit is configurable.
+- **Fail closed everywhere.** An unexpected injection-classifier error on tickets now counts as
+  suspected (it fell through to "heuristics only" before).
+
+**Consequences.** LLM-dependent evals run again (fast suite, RAG answers, adversarial, a held-out
+injection set). The full 500-ticket suite, the 200 × 2 TCO comparison, calibration on the full dev
+split and the baseline remain blocked on the gateway owner's confirmation for large batch jobs
+(rule 14). Live JSM remains blocked on a dedicated CredDesk account.

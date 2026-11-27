@@ -1,0 +1,21 @@
+# Secrets and local state never enter the build context.
+.env
+.env.*
+!.env.example
+data/
+.git/
+.github/
+.claude/
+.venv/
+**/__pycache__/
+**/*.pyc
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+dashboard/node_modules/
+dashboard/dist/
+tests/
+docs/
+*.log
+.DS_Store
+Thumbs.db

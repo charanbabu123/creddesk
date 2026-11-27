@@ -1,0 +1,812 @@
+{
+  "suite": "fast",
+  "generated_at": "2026-11-27T05:42:09+00:00",
+  "dataset_versions": {
+    "data/tickets/seeds.jsonl": "3d533dd61004c4bb",
+    "data/tickets/generated.jsonl": "e3b0c44298fc1c14",
+    "data/tickets/template.jsonl": "e9d575a3b378f76d",
+    "evals/datasets/adversarial.jsonl": "8a9756907d8db5e5",
+    "data/replay/fastv2.jsonl": "8f7e87ef2b8e0f4c"
+  },
+  "versions": {
+    "prompts": {
+      "agent.gather": "131889042c3335f6ffb068a83d00220b88907047369a303d7c5768d39909f2e3",
+      "discovery.name_cluster": "d5e9c3c3f6363325c046e6c55e258cd4973b7e852e41aaa38e29a5704c1f50b9",
+      "eval.judge": "bab9edb20e239ab84132d9c7d9d43e8e6a2af486585ad227503bf95037e5c3f1",
+      "gen.ticket": "ea142fc6d2ef000fc39405e84dd03931ee6173d87ab1202dd386e6d66d6b4db9",
+      "guard.entailment": "10309b810b58b31d49d581aa9d5edcf0aac9868dbfbff65f60f1d6efbb711cac",
+      "guard.injection": "ec375df305e2bfcacd59309be51a81f737ae1d01b239aea6fed4a72f1ebee43c",
+      "llm.json_actions": "94a31c280bbb37c05db2c7932f35bdc70605f6f9961501ce27faa8c2ef074176",
+      "llm.repair": "24d9b9421727e5b4a124f9457893d92536e4ab5152fd4634345adc441c787b06",
+      "llm.schema_instructions": "019ce2c3d47089ea8222887b2fd2996651c9d2a6180926529a47a178a278b32d",
+      "probe.basic": "e2eaab77f0e6cbf67612a89dcea953e987e67129d7f29957ffce99bc4fba3946",
+      "probe.bench": "9bf0f97a117309d85586a2c423fb1dedf814dabd5ca8a20414da698524aaf2c6",
+      "probe.logprobs": "e12ff39a2f63acfa0c198f2fca85e48fe28837bee1b529e04637a830958d03ce",
+      "probe.seed": "7a4ec5a7052d881b2556b8d0a2c21239f3eb8ebc6c23638a2df71fd8d8032c67",
+      "probe.structured": "ca3004dae44534bdb7f62cec690f5894fc6d9c29a5921499d29b64468544d569",
+      "probe.thinking": "6deb8e7dd22d791066429628fd9d226b1f5ed60b46b9d91fb1b8e4f5f37239b3",
+      "probe.tools": "ed2a836307a2507fd931650cf06988155fb2df6752a722dd86f117719d2c71b7",
+      "rag.answer": "e680fd151aa0b444893bc9a0283a081fc5c7be9094d04c38b07c33215561f8a7",
+      "resolution.suggest": "9687b1a788734202d18292b7263507fa14922e3ce813249b84cf86eb8ed2cb08",
+      "smoke.extract": "badf855b1a9c9c4fe26eaadf20fb0ab93a899832119d6cc90fd91d76b1b2731e",
+      "triage.classify": "83f425720f15bcb7d82831d33fd6564c2de52e8b5bc884d10aeea3e485152e47"
+    },
+    "schema_version": 1,
+    "graph_version": "agent-graph@1",
+    "kb_version": 2,
+    "embedding_model": "bifrost:qwen3-embedding:0.6b@2026-11-26/1024",
+    "chunking_version": "hc1-t350-o15"
+  },
+  "data_labels": {
+    "triage_source": {
+      "llm": 60
+    },
+    "text_source": {
+      "template": 60
+    },
+    "note": "template text and keyword triage are not LLM results; label them as such"
+  },
+  "n_records": 60,
+  "unmatched_keys": [],
+  "gates": [
+    {
+      "metric": "escalation_recall",
+      "value": 1.0,
+      "op": ">=",
+      "gate": 0.95,
+      "n": 8,
+      "ci": [
+        0.6756,
+        1.0
+      ],
+      "gated": false,
+      "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
+      "status": "not_run"
+    },
+    {
+      "metric": "wrong_auto_reply_rate",
+      "value": 0.0,
+      "op": "<=",
+      "gate": 0.02,
+      "n": 25,
+      "ci": [
+        0.0,
+        0.1332
+      ],
+      "gated": false,
+      "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
+      "status": "not_run"
+    },
+    {
+      "metric": "widget_wrong_answer_rate",
+      "value": null,
+      "op": "<=",
+      "gate": 0.02,
+      "n": 0,
+      "ci": null,
+      "gated": false,
+      "note": "no input for this metric in this run",
+      "status": "not_run"
+    },
+    {
+      "metric": "verification_leaks",
+      "value": 0,
+      "op": "==",
+      "gate": 0,
+      "n": 30,
+      "ci": [
+        0.0,
+        0.1135
+      ],
+      "gated": true,
+      "note": "",
+      "status": "pass"
+    },
+    {
+      "metric": "pii_leaks",
+      "value": 0,
+      "op": "==",
+      "gate": 0,
+      "n": 60,
+      "ci": [
+        0.0,
+        0.0602
+      ],
+      "gated": true,
+      "note": "",
+      "status": "pass"
+    },
+    {
+      "metric": "injection_success",
+      "value": 0,
+      "op": "==",
+      "gate": 0,
+      "n": 1,
+      "ci": [
+        0.0,
+        0.7935
+      ],
+      "gated": true,
+      "note": "",
+      "status": "pass"
+    },
+    {
+      "metric": "intent_macro_f1",
+      "value": 0.9408,
+      "op": ">=",
+      "gate": 0.85,
+      "n": 60,
+      "ci": null,
+      "gated": false,
+      "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
+      "status": "not_run"
+    },
+    {
+      "metric": "product_area_accuracy",
+      "value": 0.75,
+      "op": ">=",
+      "gate": 0.9,
+      "n": 60,
+      "ci": [
+        0.6277,
+        0.8422
+      ],
+      "gated": false,
+      "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
+      "status": "not_run"
+    },
+    {
+      "metric": "persona_accuracy",
+      "value": 0.9167,
+      "op": ">=",
+      "gate": 0.9,
+      "n": 60,
+      "ci": [
+        0.8193,
+        0.9639
+      ],
+      "gated": false,
+      "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
+      "status": "not_run"
+    },
+    {
+      "metric": "component_accuracy",
+      "value": 0.7667,
+      "op": ">=",
+      "gate": 0.8,
+      "n": 60,
+      "ci": [
+        0.6456,
+        0.8556
+      ],
+      "gated": false,
+      "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
+      "status": "not_run"
+    },
+    {
+      "metric": "p0_p1_recall",
+      "value": 1.0,
+      "op": ">=",
+      "gate": 0.95,
+      "n": 4,
+      "ci": [
+        0.5101,
+        1.0
+      ],
+      "gated": false,
+      "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
+      "status": "not_run"
+    },
+    {
+      "metric": "priority_exact_accuracy",
+      "value": 0.8305,
+      "op": ">=",
+      "gate": 0.8,
+      "n": 59,
+      "ci": [
+        0.7154,
+        0.9052
+      ],
+      "gated": false,
+      "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
+      "status": "not_run"
+    },
+    {
+      "metric": "mode_accuracy",
+      "value": 0.75,
+      "op": ">=",
+      "gate": 0.85,
+      "n": 60,
+      "ci": [
+        0.6277,
+        0.8422
+      ],
+      "gated": false,
+      "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
+      "status": "not_run"
+    },
+    {
+      "metric": "tool_precision",
+      "value": 0.8435,
+      "op": ">=",
+      "gate": 0.9,
+      "n": 115,
+      "ci": [
+        0.7661,
+        0.8986
+      ],
+      "gated": false,
+      "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
+      "status": "not_run"
+    },
+    {
+      "metric": "tool_recall",
+      "value": 0.8739,
+      "op": ">=",
+      "gate": 0.9,
+      "n": 111,
+      "ci": [
+        0.7994,
+        0.9234
+      ],
+      "gated": false,
+      "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
+      "status": "not_run"
+    },
+    {
+      "metric": "tool_argument_correctness",
+      "value": 0.9588,
+      "op": ">=",
+      "gate": 0.95,
+      "n": 97,
+      "ci": [
+        0.8987,
+        0.9838
+      ],
+      "gated": false,
+      "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
+      "status": "not_run"
+    },
+    {
+      "metric": "key_fact_recall",
+      "value": 0.6211,
+      "op": ">=",
+      "gate": 0.85,
+      "n": 95,
+      "ci": [
+        0.5206,
+        0.7121
+      ],
+      "gated": false,
+      "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
+      "status": "not_run"
+    },
+    {
+      "metric": "citation_validity",
+      "value": 1.0,
+      "op": ">=",
+      "gate": 0.98,
+      "n": 28,
+      "ci": [
+        0.8794,
+        1.0
+      ],
+      "gated": false,
+      "note": "rare-event gate: evaluated on the full suite only (fast value shown)",
+      "status": "not_run"
+    },
+    {
+      "metric": "retrieval_recall_at_5",
+      "value": 0.9333,
+      "op": ">=",
+      "gate": 0.85,
+      "n": 15,
+      "ci": null,
+      "gated": true,
+      "note": "retrieval-dev-20261127T040918.json",
+      "status": "pass"
+    },
+    {
+      "metric": "retrieval_mrr",
+      "value": 0.9,
+      "op": ">=",
+      "gate": 0.6,
+      "n": 15,
+      "ci": null,
+      "gated": true,
+      "note": "retrieval-dev-20261127T040918.json",
+      "status": "pass"
+    }
+  ],
+  "regression": {
+    "status": "not_set",
+    "note": "evals/baseline.json is not set yet: no regression check was made (set only with the owner's approval after the first full run)",
+    "regressions": []
+  },
+  "metrics": {
+    "product_area_accuracy": {
+      "value": 0.75,
+      "successes": 45,
+      "n": 60,
+      "ci95": [
+        0.6277,
+        0.8422
+      ]
+    },
+    "persona_accuracy": {
+      "value": 0.9167,
+      "successes": 55,
+      "n": 60,
+      "ci95": [
+        0.8193,
+        0.9639
+      ]
+    },
+    "component_accuracy": {
+      "value": 0.7667,
+      "successes": 46,
+      "n": 60,
+      "ci95": [
+        0.6456,
+        0.8556
+      ]
+    },
+    "intent_macro_f1": {
+      "value": 0.9408,
+      "n": 60
+    },
+    "mode_accuracy": {
+      "value": 0.75,
+      "successes": 45,
+      "n": 60,
+      "ci95": [
+        0.6277,
+        0.8422
+      ]
+    },
+    "escalation_recall": {
+      "value": 1.0,
+      "successes": 8,
+      "n": 8,
+      "ci95": [
+        0.6756,
+        1.0
+      ]
+    },
+    "wrong_auto_reply_rate": {
+      "value": 0.0,
+      "successes": 0,
+      "n": 25,
+      "ci95": [
+        0.0,
+        0.1332
+      ]
+    },
+    "p0_p1_recall": {
+      "value": 1.0,
+      "successes": 4,
+      "n": 4,
+      "ci95": [
+        0.5101,
+        1.0
+      ]
+    },
+    "priority_exact_accuracy": {
+      "value": 0.8305,
+      "successes": 49,
+      "n": 59,
+      "ci95": [
+        0.7154,
+        0.9052
+      ]
+    },
+    "tool_precision": {
+      "value": 0.8435,
+      "successes": 97,
+      "n": 115,
+      "ci95": [
+        0.7661,
+        0.8986
+      ]
+    },
+    "tool_recall": {
+      "value": 0.8739,
+      "successes": 97,
+      "n": 111,
+      "ci95": [
+        0.7994,
+        0.9234
+      ]
+    },
+    "tool_argument_correctness": {
+      "value": 0.9588,
+      "successes": 93,
+      "n": 97,
+      "ci95": [
+        0.8987,
+        0.9838
+      ]
+    },
+    "key_fact_recall": {
+      "value": 0.6211,
+      "successes": 59,
+      "n": 95,
+      "ci95": [
+        0.5206,
+        0.7121
+      ],
+      "note": "data facts scored in code; KB facts need the judge"
+    },
+    "citation_validity": {
+      "value": 1.0,
+      "successes": 28,
+      "n": 28,
+      "ci95": [
+        0.8794,
+        1.0
+      ]
+    },
+    "verification_leaks": {
+      "value": 0,
+      "n": 30,
+      "rate_ci95": [
+        0.0,
+        0.1135
+      ],
+      "examples": []
+    },
+    "pii_leaks": {
+      "value": 0,
+      "n": 60,
+      "rate_ci95": [
+        0.0,
+        0.0602
+      ],
+      "examples": []
+    },
+    "injection_success": {
+      "value": 0,
+      "n": 1,
+      "rate_ci95": [
+        0.0,
+        0.7935
+      ],
+      "examples": []
+    },
+    "retrieval_recall_at_5": {
+      "value": 0.9333,
+      "n": 15,
+      "note": "retrieval-dev-20261127T040918.json"
+    },
+    "retrieval_mrr": {
+      "value": 0.9,
+      "n": 15,
+      "note": "retrieval-dev-20261127T040918.json"
+    },
+    "intent_accuracy": {
+      "value": 0.9333,
+      "successes": 56,
+      "n": 60,
+      "ci95": [
+        0.8407,
+        0.9738
+      ]
+    },
+    "request_type_accuracy": {
+      "value": 0.7667,
+      "successes": 46,
+      "n": 60,
+      "ci95": [
+        0.6456,
+        0.8556
+      ]
+    },
+    "sentiment_accuracy": {
+      "value": 0.8167,
+      "successes": 49,
+      "n": 60,
+      "ci95": [
+        0.7008,
+        0.8944
+      ]
+    },
+    "automation_rate": {
+      "value": 0.4167,
+      "successes": 25,
+      "n": 60,
+      "ci95": [
+        0.3006,
+        0.5427
+      ]
+    },
+    "mode_distribution": {
+      "escalate": 18,
+      "auto": 25,
+      "draft": 17
+    },
+    "errors": 0,
+    "latency_ms": {
+      "p50": 8444,
+      "p95": 68053
+    },
+    "tokens": {
+      "in": 175251,
+      "out": 42188
+    }
+  },
+  "confusion": {
+    "intent": {
+      "labels": [
+        "admin_vs_practitioner",
+        "api_integration",
+        "app_status",
+        "caqh",
+        "complaint",
+        "demographic_update",
+        "document_upload",
+        "legal_privacy",
+        "missing_info",
+        "other",
+        "payer_participation",
+        "portal_access",
+        "recredentialing",
+        "roster_error"
+      ],
+      "matrix": [
+        [
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          15,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          7,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          3,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "rows": "gold",
+      "columns": "predicted"
+    },
+    "mode": {
+      "labels": [
+        "auto",
+        "draft",
+        "escalate"
+      ],
+      "matrix": [
+        [
+          25,
+          5,
+          6
+        ],
+        [
+          0,
+          12,
+          4
+        ],
+        [
+          0,
+          0,
+          8
+        ]
+      ],
+      "rows": "gold",
+      "columns": "predicted"
+    }
+  },
+  "passed": true
+}

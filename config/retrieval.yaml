@@ -1,0 +1,28 @@
+# Retrieval configuration (plan D4-D6). Every eval report records this file's `version` and values.
+# Tune on the dev split only (evals/datasets/retrieval.jsonl); the test split runs once at the end.
+# Changing a value bumps `version`.
+version: 2
+
+chunking:
+  target_tokens: 350  # starting point; the dev grid compares 200/350/500 x 0/10/15%
+  overlap: 0.15
+
+search:
+  mode: hybrid  # hybrid | vector | keyword
+  vector_candidates: 50
+  keyword_candidates: 50
+  rrf_k: 60
+  top_k: 6
+  hnsw_ef_search: 100  # must be >= vector_candidates (pgvector returns at most ef_search rows)
+  keyword_match: any  # any (OR of query terms, ranked) | all (websearch_to_tsquery AND)
+  query_instruction: true  # Qwen3-Embedding instruction prefix on queries
+  reranker: none  # none | cross_encoder (experiment; adopted only on measured improvement)
+
+gate:
+  min_similarity: 0.50  # tuned on dev: routing 1.00 vs 0.95 at 0.45 (evals/reports, 2026-11-27)
+  min_supporting_chunks: 1
+  conflict_band: 0.08  # only hits within this similarity of the best can count as a conflict
+
+context:
+  max_tokens: 2500  # evidence budget per answer (max context is not exposed by the gateway)
+  max_chunks: 6

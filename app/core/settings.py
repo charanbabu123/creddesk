@@ -62,12 +62,18 @@ class Settings(BaseSettings):
 
     # --- Database and embeddings ---
     database_url: str = "postgresql+psycopg://creddesk:creddesk@localhost:5432/creddesk"
-    embeddings_provider: Literal["fastembed", "fake"] = "fastembed"
+    # ADR-007: embeddings go through the gateway by default; verified by the embeddings probe
+    embeddings_provider: Literal["bifrost", "fastembed", "fake"] = "bifrost"
+    embedding_model: str = "qwen3-embedding:0.6b"
+    embedding_dimension: int = Field(default=1024, ge=1, le=2000)  # HNSW indexes up to 2,000
+    embedding_batch_size: int = Field(default=32, ge=1, le=256)
 
     # --- App ---
     admin_api_key: SecretStr = SecretStr("change-me")
     demo_emails: CommaList = Field(default_factory=list)
-    auto_reply_enabled: bool = True
+    # Off by default (draft-only): turn on only after evals.calibrate demonstrates the wrong-auto-
+    # reply bound on dev data (docs/METHODOLOGY.md). Not demonstrated as of 2026-11-27.
+    auto_reply_enabled: bool = False
     intel_dry_run: bool = True
     seed: int = 42
 
@@ -76,7 +82,16 @@ class Settings(BaseSettings):
     jsm_email: str = ""
     jsm_api_token: SecretStr = SecretStr("")
     jsm_service_desk_id: str = ""
+    # accountId of CredDesk's own Atlassian account. Every JSM/Jira write checks /myself against
+    # it; empty = writes refused (CLAUDE.md rule 5). Not a secret.
+    jsm_bot_account_id: str = Field(default="", pattern=r"^[A-Za-z0-9:_-]*$", max_length=128)
+    # The dedicated sandbox project: the only project CredDesk accepts events from or writes to.
+    jsm_project_key: str = Field(default="CRED", pattern=r"^[A-Z][A-Z0-9]{1,9}$")
     jsm_webhook_secret: SecretStr = SecretStr("")
+    # Per-client token bucket on POST /webhooks/jsm (429 above it; Jira retries deliveries).
+    webhook_rate_per_minute: float = Field(default=120.0, gt=0, le=100_000)
+    webhook_burst: int = Field(default=60, ge=1, le=100_000)
+    ops_monitor_interval_s: int = Field(default=300, ge=30, le=86_400)
     sla_monitor_interval_s: int = Field(default=300, ge=10)
     sla_warn_minutes: int = Field(default=30, ge=0)
 

@@ -1,0 +1,39 @@
+# Written by `uv run python -m app.integrations.llm.probe`. Re-run it whenever
+# the gateway or the models change. `max_context_override` is set by hand and
+# survives re-runs.
+probed_at: 2026-11-27 04:07 UTC
+probe_prompts:
+- probe.basic@1
+- probe.bench@1
+- probe.logprobs@1
+- probe.seed@1
+- probe.structured@1
+- probe.thinking@1
+- probe.tools@1
+models:
+  gemma3-12b:
+    gateway_name: gemma3-12b
+    structured_mode: json_schema
+    tool_mode: json_actions
+    thinking_control: none
+    thinks_by_default: false
+    supports_seed: true
+    supports_logprobs: true
+    supports_streaming: true
+    max_tokens_enforced: true
+    max_context: null
+    max_context_override: null
+    probed: true
+  qwen3-14b:
+    gateway_name: qwen3-14b
+    structured_mode: json_schema
+    tool_mode: native
+    thinking_control: none
+    thinks_by_default: true
+    supports_seed: true
+    supports_logprobs: true
+    supports_streaming: true
+    max_tokens_enforced: false
+    max_context: null
+    max_context_override: null
+    probed: true

@@ -1,0 +1,21 @@
+# Cost assumptions (SPEC §20, §30). Every value here is an ASSUMPTION and must be labeled as one
+# wherever it appears (CLAUDE.md rule 15). Gateway calls have no per-token price: the cost per
+# ticket is a share of GPU time, computed from MEASURED throughput.
+version: 1
+
+gpu:
+  # Indicative hourly cost of one GPU able to serve a 12-14B model (on-demand cloud list prices
+  # for a 24-48 GB card are roughly 0.8-2.0 USD/hour; 1.20 is a mid-range assumption).
+  hourly_usd: 1.20
+  # The gateway's GPUs are shared with production: measured throughput is indicative only.
+  shared: true
+
+ops:
+  # Engineering time to keep the self-hosted stack running, spread over tickets.
+  hours_per_month: 4
+  hourly_usd: 85
+  tickets_per_month: 2000
+
+human:
+  # Fully loaded cost of a support agent's hour.
+  agent_hourly_usd: 45

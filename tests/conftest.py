@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterator
 
 import pytest
@@ -15,8 +16,12 @@ FAKE_KEY = "sk-test-0123456789abcdef"
 
 
 def make_settings(**overrides: object) -> Settings:
-    """Settings that ignore the developer's `.env`."""
-    return Settings(_env_file=None, **overrides)  # type: ignore[call-arg]
+    """Settings that ignore the developer's `.env`. Tests exercise every mode, so auto replies
+    are on here unless a test says otherwise (the shipped default is off)."""
+    values: dict[str, object] = dict(overrides)
+    if "AUTO_REPLY_ENABLED" not in os.environ:
+        values.setdefault("auto_reply_enabled", True)
+    return Settings(_env_file=None, **values)  # type: ignore[call-arg]
 
 
 @pytest.fixture

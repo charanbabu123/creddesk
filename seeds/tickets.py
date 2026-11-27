@@ -19,6 +19,7 @@ import json
 import random
 import sys
 from collections import Counter
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -166,11 +167,16 @@ def _cosine_duplicates(
 ) -> list[tuple[str, str, float]]:
     import numpy as np
 
-    from app.integrations.embeddings.base import build_embedder
+    from app.integrations.embeddings.factory import build_embedder
+    from app.integrations.llm.budget import BudgetScope
 
     if len(records) < 2:
         return []
-    embedder = build_embedder(get_settings().embeddings_provider)
+    settings = get_settings()
+    scope = BudgetScope.batch(
+        f"ticket-dedupe-{datetime.now(UTC):%Y%m%dT%H%M%S}", settings.batch_token_budget
+    )
+    embedder = build_embedder(settings, scope=scope)
     texts = [redact_text(f"{r['subject']}\n{r['body']}") for r in records]
     vectors = np.array(embedder.embed_documents(texts), dtype=float)
     norms = np.linalg.norm(vectors, axis=1, keepdims=True)

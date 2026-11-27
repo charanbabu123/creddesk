@@ -6,6 +6,8 @@ exact:
   - 127.0.0.1
   - 0.0.0.0
   - "::1"
+  # the compose Postgres service name (docker-compose.yml DATABASE_URL)
+  - postgres
 suffixes:
   # documentation cited in code comments
   - github.com
@@ -16,15 +18,35 @@ suffixes:
   - hub.docker.com
   - docs.astral.sh
   - openai.com
+  # Phase 2 (RAG) references: model card, Postgres, Python stdlib, robots.txt RFC
+  - huggingface.co
+  - postgresql.org
+  - docs.python.org
+  - rfc-editor.org
+  # sitemap XML namespace (a standard, not a fetched host)
+  - sitemaps.org
+  # the approved public help center crawled by the KB pipeline (config/kb_sources.yaml)
+  - knowledgebase.certifyos.com
   # Atlassian's public documentation (never a JSM site URL: those stay in .env)
   - developer.atlassian.com
   - support.atlassian.com
+  # Atlassian's published OpenAPI specs (cited for the JSM comment API)
+  - dac-static.atlassian.com
+  # Atlassian's shared API host for service accounts (api.atlassian.com/ex/jira/<cloudId>);
+  # generic, not a customer site
+  - api.atlassian.com
+  # public GitHub file views of cited source code (e.g. Bifrost's header constants)
+  - raw.githubusercontent.com
   # public NPI registry API and CMS check-digit spec (seeds/npi.py; synthetic NPIs only)
   - npiregistry.cms.hhs.gov
   - cms.gov
   # package registries (lockfiles)
   - pypi.org
   - files.pythonhosted.org
+  - registry.npmjs.org
+  # npm package funding links inside dashboard/package-lock.json
+  - opencollective.com
+  - tidelift.com
   # placeholders (RFC 2606 / RFC 6761)
   - example.com
   - example.org

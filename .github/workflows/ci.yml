@@ -65,3 +65,28 @@ jobs:
 
       - name: No-hostname check
         run: uv run python -m app.checks.no_hostname
+
+      # Fails unless evals/reports/latest.json records the current prompt hashes, schema_version
+      # and GRAPH_VERSION and passed every gated metric (SPEC §26). Evals run locally against the
+      # gateway; CI only checks the committed report and never calls the gateway.
+      - name: Eval attestation
+        run: uv run python -m evals.attest
+
+      # Known vulnerabilities in the locked Python dependencies (PyPI advisory data).
+      - name: Python dependency audit
+        run: |
+          uv export --frozen --no-hashes --format requirements-txt --no-emit-project -o "$RUNNER_TEMP/req.txt"
+          uvx pip-audit --strict -r "$RUNNER_TEMP/req.txt"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # Type check + build the dashboard (tsc runs inside `npm run build`), then audit it.
+      - name: Dashboard build
+        run: |
+          npm --prefix dashboard ci
+          npm --prefix dashboard run build
+
+      - name: Dashboard dependency audit
+        run: npm --prefix dashboard audit --audit-level=high

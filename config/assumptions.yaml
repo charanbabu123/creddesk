@@ -56,3 +56,56 @@ discovery:
     complaint: 0.1
     legal_privacy: 0.0
     other: 0.4
+
+# Support-analytics SLA policy (SPEC §4, §18). Goals are illustrative ASSUMPTIONS, in business minutes
+# except for the levels in calendar_minutes_for. Pods map to calendars by queue name.
+sla:
+  first_response: {P0: 30, P1: 60, P2: 240, P3: 480}
+  resolution: {P0: 240, P1: 480, P2: 1440, P3: 2400}
+  calendar_minutes_for: [P0]
+  reopen_policy: continue # continue (the clock resumes; time while Resolved is not counted) | restart
+  pause_statuses: [Waiting for customer]
+  calendars:
+    provider: {timezone: America/New_York, start: "09:00", end: "17:00", workdays: [0, 1, 2, 3, 4]}
+    client: {timezone: America/New_York, start: "08:00", end: "18:00", workdays: [0, 1, 2, 3, 4]}
+  client_queues: [Client Operations, Integrations & Engineering]
+
+# Values the dashboard's Methodology page may edit (SPEC §23). Overrides live in the
+# assumption_overrides table; every one stays labeled as an assumption.
+editable:
+  agent_hourly_usd:
+    value: 45
+    unit: USD/hour
+    min: 0
+    max: 500
+    description: Fully loaded cost of one support-agent hour.
+  gpu_hourly_usd:
+    value: 1.2
+    unit: USD/hour
+    min: 0
+    max: 50
+    description: Hourly cost of the GPU share serving the models (see config/pricing.yaml).
+  human_minutes_per_ticket:
+    value: 12
+    unit: minutes
+    min: 0
+    max: 240
+    description: Agent minutes to handle a ticket with no AI help.
+  human_minutes_with_draft:
+    value: 6
+    unit: minutes
+    min: 0
+    max: 240
+    description: Agent minutes to review and send an AI draft (replace with the AHT study once measured).
+  human_minutes_after_auto_reply:
+    value: 1
+    unit: minutes
+    min: 0
+    max: 60
+    description: Agent minutes spent on a ticket CredDesk auto-replied to.
+  tickets_per_month:
+    value: 2000
+    unit: tickets
+    min: 1
+    max: 1000000
+    description: Monthly ticket volume used to scale savings.

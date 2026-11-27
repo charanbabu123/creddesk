@@ -17,7 +17,8 @@ from app.core.settings import Settings
 from app.db.base import Base
 from app.db.session import make_engine
 
-TEST_DB = "creddesk_test"
+# CREDDESK_TEST_DB lets parallel runs use separate databases (the fixture drops and recreates it).
+TEST_DB = os.environ.get("CREDDESK_TEST_DB", "creddesk_test")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 

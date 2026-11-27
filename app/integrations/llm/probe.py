@@ -102,6 +102,9 @@ class Bench:
     per_request_tok_s: float | None = None
     aggregate_tok_s: float | None = None
     wall_s: float | None = None
+    # Mean output tokens per request. A model that ignores `max_tokens` writes more than the cap,
+    # so latencies are only comparable between models with similar output sizes.
+    mean_tokens_out: int | None = None
 
 
 @dataclass
@@ -592,6 +595,7 @@ class Prober:
             result.p95_ms = round(percentile(latencies, 0.95))
             result.per_request_tok_s = round(statistics.median(rates), 1) if rates else None
             result.aggregate_tok_s = round(tokens_out / result.wall_s, 1) if result.wall_s else None
+            result.mean_tokens_out = round(tokens_out / result.ok)
         return result
 
     # ---------------------------------------------------------------- run
@@ -704,9 +708,6 @@ def render_markdown(reports: list[ModelReport], probed_at: str, scope: BudgetSco
     def row(label: str, values: list[str]) -> None:
         lines.append(f"| {label} | " + " | ".join(values) + " |")
 
-    def bench(r: ModelReport, c: int) -> Bench | None:
-        return next((b for b in r.benches if b.concurrency == c), None)
-
     row("Model name sent", [f"`{hide_prefix(r.gateway_name)}`" for r in reports])
     row(
         "Resolved model (response headers)",
@@ -732,7 +733,14 @@ def render_markdown(reports: list[ModelReport], probed_at: str, scope: BudgetSco
     )
     row("`max_tokens` enforced", [str(r.max_tokens.status) for r in reports])
     row("Streaming", [str(r.streaming.status) for r in reports])
-    row("TTFT (streaming)", [_fmt(r.ttft_ms, " ms") for r in reports])
+    row(
+        "TTFT, streaming (first token, reasoning included)",
+        [
+            _fmt(r.ttft_ms, " ms")
+            + (" (first reasoning token)" if reasons_always(r) and r.ttft_ms is not None else "")
+            for r in reports
+        ],
+    )
     row(
         "Max context",
         [
@@ -742,12 +750,17 @@ def render_markdown(reports: list[ModelReport], probed_at: str, scope: BudgetSco
     )
     row("Seed", [str(r.seed) for r in reports])
     row("Logprobs", [str(r.logprobs.status) for r in reports])
+    row(
+        "Mean output tokens per benchmark request, concurrency 1 / 2 "
+        f"(`max_tokens` {BENCH_MAX_TOKENS})",
+        [bench_sizes(r) for r in reports],
+    )
     for c in (1, 2):
         row(
             f"p50 / p95 latency, concurrency {c}",
             [
                 f"{_fmt(b.p50_ms, ' ms')} / {_fmt(b.p95_ms, ' ms')}"
-                if (b := bench(r, c))
+                if (b := _bench_at(r, c))
                 else "n/a"
                 for r in reports
             ],
@@ -756,11 +769,15 @@ def render_markdown(reports: list[ModelReport], probed_at: str, scope: BudgetSco
             f"Throughput, concurrency {c} (per request / aggregate)",
             [
                 f"{_fmt(b.per_request_tok_s)} / {_fmt(b.aggregate_tok_s)} tok/s"
-                if (b := bench(r, c))
+                if (b := _bench_at(r, c))
                 else "n/a"
                 for r in reports
             ],
         )
+    notes = table_notes(reports)
+    if notes:
+        lines += ["", "**Reading the table**", ""]
+        lines += [f"- {note}" for note in notes]
 
     lines += ["", "## Details per model", ""]
     for r in reports:
@@ -783,8 +800,7 @@ def render_markdown(reports: list[ModelReport], probed_at: str, scope: BudgetSco
             "- Response header names seen: "
             + (", ".join(f"`{h}`" for h in sorted(r.header_names)) or "none of interest")
             + ".",
-            f"- Benchmark: {BENCH_REQUESTS} requests at each concurrency, up to "
-            f"{BENCH_MAX_TOKENS} output tokens each.",
+            f"- Benchmark: {bench_detail(r)}",
             f"- Probe usage: {r.tokens} tokens in {r.calls} calls.",
             "",
         ]
@@ -793,6 +809,7 @@ def render_markdown(reports: list[ModelReport], probed_at: str, scope: BudgetSco
         lines += ["## Findings and open items for the gateway owner", ""]
         lines += [f"- {item}" for item in findings]
         lines.append("")
+    always = [f"`{r.configured}`" for r in reports if reasons_always(r)]
     lines += [
         "## What CredDesk does with this",
         "",
@@ -801,9 +818,12 @@ def render_markdown(reports: list[ModelReport], probed_at: str, scope: BudgetSco
         "with at most 2 repair retries.",
         "- Tool steps use native tool calls only where the probe found them working, otherwise "
         "the JSON action protocol.",
-        "- Thinking is switched off with whichever control the probe found working; where none "
-        "works, the reasoning arrives in a separate field or `<think>` block and is stripped, "
-        "never stored or logged. `REASONING_THINKING=true` turns it on for the reasoning role "
+        "- Thinking is switched off with whichever control the probe found working. Where none "
+        "works"
+        + (f" ({_join(always)})" if always else "")
+        + ", the model still reasons on every call: the reasoning arrives in a separate field "
+        "or `<think>` block, is stripped, is never stored or logged, and its tokens count "
+        "toward the budget. `REASONING_THINKING=true` turns thinking on for the reasoning role "
         "only.",
         "- `seed` and `logprobs` are sent only to models where they passed through.",
         "- Model names are sent bare when the gateway resolves them, so operator-specific "
@@ -812,6 +832,96 @@ def render_markdown(reports: list[ModelReport], probed_at: str, scope: BudgetSco
         "",
     ]
     return "\n".join(lines)
+
+
+def reasons_always(r: ModelReport) -> bool:
+    """The model thinks by default and no control the probe tried turned that off."""
+    return r.thinks_by_default and r.thinking_control == "none"
+
+
+def _bench_at(r: ModelReport, concurrency: int) -> Bench | None:
+    return next((b for b in r.benches if b.concurrency == concurrency), None)
+
+
+def _join(items: Sequence[str]) -> str:
+    """`a`, `a and b`, `a, b and c`."""
+    if len(items) <= 1:
+        return "".join(items)
+    return ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def bench_sizes(r: ModelReport) -> str:
+    """Summary cell: mean output tokens per benchmark request at concurrency 1 / 2."""
+    sizes = [b.mean_tokens_out if (b := _bench_at(r, c)) else None for c in (1, 2)]
+    if all(size is None for size in sizes):
+        return "n/a"
+    text = " / ".join(_fmt(size) for size in sizes)
+    if any(size is not None and size > BENCH_MAX_TOKENS for size in sizes):
+        text += " (cap ignored)"
+    return text
+
+
+def bench_detail(r: ModelReport) -> str:
+    """Per-model benchmark line: the requested cap and the output size actually measured."""
+    text = f"{BENCH_REQUESTS} requests at each concurrency with `max_tokens` {BENCH_MAX_TOKENS}"
+    parts: list[str] = []
+    over_cap = False
+    for c in (1, 2):
+        b = _bench_at(r, c)
+        if b is None or b.mean_tokens_out is None:
+            continue
+        unit = "" if parts else " tokens"
+        parts.append(f"{b.mean_tokens_out}{unit} at concurrency {c}")
+        over_cap = over_cap or b.mean_tokens_out > BENCH_MAX_TOKENS
+    if parts:
+        text += "; mean output per request: " + ", ".join(parts)
+    text += "."
+    if over_cap:
+        text += f" The model ignored the {BENCH_MAX_TOKENS}-token cap."
+    return text
+
+
+def table_notes(reports: list[ModelReport]) -> list[str]:
+    """Caveats needed to read the summary table without drawing the wrong comparison."""
+    notes: list[str] = []
+    reasoning_first = [
+        f"`{r.configured}`" for r in reports if reasons_always(r) and r.ttft_ms is not None
+    ]
+    if reasoning_first:
+        notes.append(
+            "TTFT is the time to the first streamed token of any kind. For "
+            f"{_join(reasoning_first)} that is the first reasoning token, not the first visible "
+            "answer text, which starts only after the reasoning ends."
+        )
+    sized: list[tuple[str, int, float | None]] = []
+    for r in reports:
+        b = _bench_at(r, 1)
+        if b is not None and b.mean_tokens_out:
+            sized.append((r.configured, b.mean_tokens_out, b.per_request_tok_s))
+    sizes = [size for _, size, _ in sized]
+    if len(sized) < 2 or max(sizes) <= 1.25 * min(sizes):
+        return notes
+    text = (
+        "The latency rows don't compare like with like. Mean output per benchmark request at "
+        "concurrency 1 was " + _join([f"{size} tokens for `{name}`" for name, size, _ in sized])
+    )
+    over_cap = [f"`{name}`" for name, size, _ in sized if size > BENCH_MAX_TOKENS]
+    if over_cap:
+        text += f" ({_join(over_cap)} ignored the {BENCH_MAX_TOKENS}-token cap)"
+    text += "."
+    rates = [(name, rate) for name, _, rate in sized if rate is not None]
+    if len(rates) == len(sized):
+        values = [rate for _, rate in rates]
+        comparable = max(values) <= 1.25 * min(values)
+        text += (
+            " Per-token throughput is the fairer comparison"
+            + (", and it was comparable: " if comparable else ": ")
+            + _join([f"{rate} tok/s for `{name}`" for name, rate in rates])
+            + " per request at concurrency 1"
+            + (", so most of the latency gap comes from answer length." if comparable else ".")
+        )
+    notes.append(text)
+    return notes
 
 
 def hide_prefix(name: str) -> str:

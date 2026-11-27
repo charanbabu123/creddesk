@@ -443,7 +443,7 @@ def report_markdown(result: DiscoveryResult) -> str:
 def main(argv: list[str] | None = None) -> int:
     from app.core.settings import get_settings
     from app.guardrails.llm_guard import PIIGuardProvider
-    from app.integrations.embeddings.base import build_embedder
+    from app.integrations.embeddings.factory import build_embedder
     from app.integrations.llm.factory import build_llm_stack
 
     parser = argparse.ArgumentParser(description="Ticket discovery (SPEC §8)")
@@ -467,15 +467,15 @@ def main(argv: list[str] | None = None) -> int:
         source_name = path.name
     settings = get_settings()
     client = budget = None
+    job = args.job_id or f"discovery-{datetime.now(UTC):%Y%m%dT%H%M%S}"
     if not args.no_llm:
         stack = build_llm_stack(settings)
         stack.transport.provider = PIIGuardProvider(stack.transport.provider)
         client = stack.client
-        job = args.job_id or f"discovery-{datetime.now(UTC):%Y%m%dT%H%M%S}"
         budget = BudgetScope.batch(job, settings.batch_token_budget)
     result = run_discovery(
         items,
-        build_embedder(settings.embeddings_provider),
+        build_embedder(settings, scope=BudgetScope.batch(job, settings.batch_token_budget)),
         config,
         assumptions,
         synthetic=not args.real_data and args.csv is None,

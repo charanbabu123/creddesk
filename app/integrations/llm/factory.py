@@ -10,6 +10,7 @@ from sqlalchemy import Engine
 from app.core.alerts import Alerter
 from app.core.settings import Settings, get_settings
 from app.db.session import db_is_up, get_engine
+from app.guardrails.llm_guard import PIIGuardProvider
 from app.integrations.llm.breaker import CircuitBreaker
 from app.integrations.llm.budget import BudgetGuard
 from app.integrations.llm.capabilities import CAPABILITIES_PATH, CapabilityRegistry
@@ -76,8 +77,11 @@ def build_llm_stack(
             "failures. LLM calls are paused and tickets are routed to humans."
         )
     )
+    # The PII tripwire is on by default (CLAUDE.md rule 3): every request through the transport
+    # is checked, whichever caller built it. `stack.provider` stays the raw provider for the
+    # probe's model listing and streaming checks, which send synthetic prompts only.
     transport = GuardedTransport(
-        provider,
+        PIIGuardProvider(provider),
         limiter=limiter,
         retry=RetryPolicy(),
         breaker=breaker,

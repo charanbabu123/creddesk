@@ -31,6 +31,8 @@ class ChangelogItem(BaseModel):
     from_value: str | None
     to_value: str | None
     author_account_id: str
+    # "atlassian" (licensed user), "customer" (portal customer) or "app"; None when unknown.
+    author_account_type: str | None = None
     at: datetime
 
 
@@ -49,6 +51,11 @@ class JSMClient(Protocol):
     def get_issue(self, key: str) -> JSMIssue: ...
 
     def add_comment(self, key: str, body: str, *, internal: bool) -> str: ...
+
+    def find_comment(self, key: str, body: str, *, internal: bool) -> str | None:
+        """Id of CredDesk's own comment with this exact body and visibility, else None.
+        Used to reconcile a comment whose earlier POST had an unknown outcome."""
+        ...
 
     def set_fields(self, key: str, fields: dict[str, Any]) -> None: ...
 
@@ -87,6 +94,12 @@ class FakeJSMClient:
             {"id": comment_id, "body": body, "internal": internal}
         )
         return comment_id
+
+    def find_comment(self, key: str, body: str, *, internal: bool) -> str | None:
+        for c in self.comments.get(key, []):
+            if c["body"].strip() == body.strip() and c["internal"] == internal:
+                return str(c["id"])
+        return None
 
     def set_fields(self, key: str, fields: dict[str, Any]) -> None:
         issue = self.issues[key]

@@ -32,6 +32,7 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import Engine, delete, func, insert, select
 
 from app.core.settings import get_settings
+from app.kb.topics import refs_for
 from seeds.constants import APPLICATION_STATUSES, MISSING_ITEM_TYPES, PLANS
 from seeds.npi import AllAbsentChecker, NpiChecker, NppesChecker, make_npi
 
@@ -608,6 +609,7 @@ def _build_applications(
                         description=description,
                         requested_at=requested,
                         resolved_at=resolved,
+                        kb_url=next(iter(refs_for([ITEM_KB_TOPICS[item_type]])), None),
                     )
                 )
                 item_id += 1

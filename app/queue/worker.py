@@ -118,6 +118,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     configure_logging()
+    # Job handlers register themselves on import (app/queue/registry.py).
+    import app.analytics.sla_monitor
+    import app.ops.monitor
+    import app.queue.handlers  # noqa: F401  (jsm_event, resolution_suggest)
     from app.db.session import get_engine
 
     worker = Worker(get_engine(), poll_interval_s=args.poll_interval)

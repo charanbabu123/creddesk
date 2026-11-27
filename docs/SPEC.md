@@ -150,7 +150,7 @@ Each table is created by the phase that first needs it, one Alembic migration pe
 - `outbox_messages(id, to_email, subject, body, related_application_id, sent_at)`
 - `crm_accounts(id, org, domain, tier, sla_hours, account_owner)` — `sla_hours` is contract context only;
   SLAs come from priority (§4)
-- `assist_sessions(id, user_ref, persona, started_at, ended_at, outcome, ticket_key, topic_embedding vector(384))`
+- `assist_sessions(id, user_ref, persona, started_at, ended_at, outcome, ticket_key, topic_embedding vector(1024))`
 - `assist_messages(id, session_id, role, text_redacted, citations jsonb, at)`
 
 **Analytics and intelligence**
@@ -162,10 +162,17 @@ Each table is created by the phase that first needs it, one Alembic migration pe
   handle_minutes, tier_mix jsonb, score, trend, jira_issue_key, updated_at)`
 - `tco_runs(id, provider, model, n, metrics jsonb, cost_per_1k, latency_p50, latency_p95, assumptions jsonb, at)`
 
-**Knowledge**
-- `kb_documents(id, url, title, breadcrumb, audience, content_hash, updated_at, kb_version)`
-- `kb_chunks(id, document_id, section, text, tokens, embedding vector(384), tsv tsvector, audience)`
-  with an HNSW index on `embedding` and a GIN index on `tsv`
+**Knowledge** (migration 0003, ADR-008)
+- `kb_sources(id, name, source_type, location, owner, audience, sensitivity, approval_status,
+  trust_level, version, effective_date, active, config, …)`, synced from `config/kb_sources.yaml`
+- `kb_documents(id, source_id, canonical_ref, title, breadcrumb, audience, sensitivity, status,
+  version, content_hash, normalized_md, effective_date, expires_at, superseded_by, …)`
+- `kb_index_generations(id, name, purpose, status, embedding_model, embedding_revision,
+  embedding_dim, chunking_version, kb_version, …)`, one active per purpose
+- `kb_chunks(id, generation_id, document_id, chunk_index, heading_path, context_header, text,
+  tokens, audience, sensitivity, active, embedding vector(1024), tsv tsvector)` with an HNSW
+  (cosine) index on `embedding` and a GIN index on `tsv`
+- `kb_embedding_cache`, `kb_index_runs`, `kb_query_log` (redacted queries for the gap report)
 
 **Infrastructure**
 - `jobs(id, kind, payload, status, attempts, run_after, locked_at, idempotency_key UNIQUE, last_error)`
@@ -247,9 +254,16 @@ Each table is created by the phase that first needs it, one Alembic migration pe
   escalation policy, reply macros. Audience `internal`; never quoted to customers verbatim.
 - Chunking by H2/H3, ~350 tokens, 15% overlap; metadata: url, title, breadcrumb, section, audience,
   content_hash, kb_version, updated_at, owner.
-- Hybrid retrieval: pgvector top 50 + Postgres full-text (`websearch_to_tsquery`, `ts_rank_cd`) top 50
-  → reciprocal rank fusion (k = 60) → optional reranker → top 6. Filter by audience before ranking.
-- Incremental re-index by content hash; any change bumps `kb_version`.
+- Embeddings: `qwen3-embedding:0.6b` through the gateway, 1024 dims, verified by the embeddings
+  probe (ADR-007); queries carry the Qwen3 instruction prefix.
+- Hybrid retrieval: pgvector top 50 + Postgres full-text (English, plus `simple` for detected
+  identifiers; any-term match ranked by `ts_rank_cd`) top 50 → reciprocal rank fusion (k = 60) →
+  optional reranker (off) → top 6. Access filters run in SQL before ranking (ADR-008).
+- Relevance gate, delimited context, the shared `rag.answer` service and deterministic citation
+  checks (ADR-008); live-data questions are routed to tools, never answered from the KB.
+- Incremental re-index by content hash inside index generations; any change bumps `kb_version`.
+- Phase 2 outcome: robots allowed the crawl; the owner kept the public scope at 20 pages and
+  approved 16 `kb_authored/` articles. Evaluation: docs/RETRIEVAL_EVALUATION.md.
 - KB gap report at `/reports/kb-gaps`.
 
 ## §10 Intake, job queue, JSM configuration and routing
@@ -592,9 +606,10 @@ with CSRF protection; no PII in URLs; pinned dependencies.
 ## §28 Environment variables (`.env.example`)
 `LLM_PROVIDER, BIFROST_BASE_URL, BIFROST_API_KEY, BIFROST_MAX_CONCURRENCY, BIFROST_TIMEOUT_S,
 MODEL_TRIAGE, MODEL_REASONING, MODEL_JUDGE, MODEL_GENERATOR, TCO_MODELS, REASONING_THINKING,
-DAILY_TOKEN_BUDGET, BATCH_TOKEN_BUDGET, DATABASE_URL, EMBEDDINGS_PROVIDER, ADMIN_API_KEY, DEMO_EMAILS,
-AUTO_REPLY_ENABLED, INTEL_DRY_RUN, SEED, JSM_BASE_URL, JSM_EMAIL, JSM_API_TOKEN, JSM_SERVICE_DESK_ID,
-JSM_WEBHOOK_SECRET, SLA_MONITOR_INTERVAL_S, SLA_WARN_MINUTES, JIRA_ENG_PROJECT_KEY, JIRA_OPS_PROJECT_KEY,
+DAILY_TOKEN_BUDGET, BATCH_TOKEN_BUDGET, DATABASE_URL, EMBEDDINGS_PROVIDER, EMBEDDING_MODEL,
+EMBEDDING_DIMENSION, EMBEDDING_BATCH_SIZE, ADMIN_API_KEY, DEMO_EMAILS,
+AUTO_REPLY_ENABLED, INTEL_DRY_RUN, SEED, JSM_BASE_URL, JSM_EMAIL, JSM_API_TOKEN, JSM_SERVICE_DESK_ID, JSM_BOT_ACCOUNT_ID, JSM_PROJECT_KEY,
+JSM_WEBHOOK_SECRET, WEBHOOK_RATE_PER_MINUTE, WEBHOOK_BURST, SLA_MONITOR_INTERVAL_S, SLA_WARN_MINUTES, OPS_MONITOR_INTERVAL_S, JIRA_ENG_PROJECT_KEY, JIRA_OPS_PROJECT_KEY,
 SLACK_WEBHOOK_URL, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_HOST, LANGFUSE_MONTHLY_UNIT_CAP,
 NGROK_AUTHTOKEN, NGROK_DOMAIN, HUBSPOT_TOKEN (optional)`
 
@@ -632,7 +647,9 @@ The kit ships `.env.example` with placeholders and defaults. Keep it in sync wit
   (`{"action": "<tool name>" | "final", "args": {…}}`, one action per step, validated).
 - Qwen3 thinking is off by default for every role. If the gateway strips `chat_template_kwargs`, the
   `/no_think` switch still leaves an empty think block. Strip `<think>…</think>` blocks before parsing,
-  and never store them.
+  and never store them. **Current gateway limitation (probe 2026-11-26, ADR-006):** neither control
+  takes effect, so qwen3-14b reasons on every call, including in `compose` (§11). Its reasoning is
+  stripped, never stored, and counted toward the budget; nothing may claim thinking is off for it.
 - **Shared GPUs:** a semaphore of `BIFROST_MAX_CONCURRENCY` (default 2); timeout `BIFROST_TIMEOUT_S`;
   exponential backoff with jitter on 429, 5xx and timeouts; a circuit breaker that pauses LLM calls after
   5 consecutive failures and routes tickets to humans. Budgets: `DAILY_TOKEN_BUDGET` caps live traffic;

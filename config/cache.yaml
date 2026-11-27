@@ -1,0 +1,19 @@
+# Cache settings (SPEC §15). Changing a threshold here needs a fast eval run.
+version: 1
+
+exact:
+  enabled: true
+  # Only deterministic (temperature 0) roles are cached; the generator samples at 0.8 + seed.
+  roles: [triage, judge]
+  ttl_hours: 168
+
+semantic:
+  enabled: true
+  # General how-to intents only. Never status, account or verified-data answers.
+  intents: [portal_access, admin_vs_practitioner, caqh, document_upload]
+  # Cosine similarity of the question embeddings. Start value from SPEC §15; tune on dev
+  # paraphrase pairs (evals) before changing it.
+  threshold: 0.92
+  ttl_hours: 72
+  # Entries kept per (intent, audience, kb_version) partition; the oldest are dropped first.
+  max_entries_per_partition: 500

@@ -28,7 +28,7 @@ names (§ numbers) — it is long and you don't need all of it.
 - LLMs: a self-hosted OpenAI-compatible gateway (Bifrost in front of vLLM), called with the official
   `openai` Python SDK. Roles from env: `MODEL_TRIAGE=gemma3-12b`, `MODEL_REASONING=qwen3-14b`,
   `MODEL_JUDGE=qwen3-14b`, `MODEL_GENERATOR=qwen3-14b,gemma3-12b` (alternated). No paid model APIs.
-- Embeddings behind an `Embedder` interface; default local `fastembed` with `BAAI/bge-small-en-v1.5` (384 dims)
+- Embeddings behind an `Embedder` interface: `qwen3-embedding:0.6b` via the gateway, 1024 dims (ADR-007)
 - MCP: official `mcp` Python SDK (FastMCP)
 - Integrations: JSM Cloud REST + system webhooks (JQL queues, native SLAs, near-zero Automation) ·
   Jira changelog API · Slack incoming webhook · CRM adapter (mock default, HubSpot optional) ·
@@ -145,5 +145,5 @@ No Makefiles and no bash-only scripts. Use Python entry points.
   (including the `.env` read-deny) is not applied.
 - In PowerShell, `git commit -F -` doesn't read a here-string from stdin; write the message to a file
   and use `git commit -F <file>`.
-- Test data with hosts or IPs must use allowlisted placeholders (`*.example.test`) or be built at
-  runtime, or the repo-wide no-hostname scan flags the test file itself.
+- Test data with hosts or IPs (even dotted RFC section numbers) must use `*.example.test` or be built
+  at runtime. Write/Edit decode backslash-u escapes: write them with `chr()` in a script instead.

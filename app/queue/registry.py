@@ -1,4 +1,5 @@
-"""Job handler registry: `@register("kind")` maps a job kind to a handler (none yet)."""
+"""Job handler registry: `@register("kind")` maps a job kind to a handler. Handlers live in
+app/queue/handlers.py and app/analytics/sla_monitor.py; the worker imports both at start."""
 
 from __future__ import annotations
 

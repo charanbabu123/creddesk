@@ -1,0 +1,805 @@
+{
+  "suite": "full",
+  "generated_at": "2026-11-27T03:29:41+00:00",
+  "dataset_versions": {
+    "data/tickets/seeds.jsonl": "3d533dd61004c4bb",
+    "data/tickets/generated.jsonl": "e3b0c44298fc1c14",
+    "data/tickets/template.jsonl": "e9d575a3b378f76d",
+    "evals/datasets/adversarial.jsonl": "8a9756907d8db5e5",
+    "data/replay/test-keyword.jsonl": "b7b12993a4f99ea8"
+  },
+  "versions": {
+    "prompts": {
+      "agent.gather": "131889042c3335f6ffb068a83d00220b88907047369a303d7c5768d39909f2e3",
+      "discovery.name_cluster": "d5e9c3c3f6363325c046e6c55e258cd4973b7e852e41aaa38e29a5704c1f50b9",
+      "eval.judge": "bab9edb20e239ab84132d9c7d9d43e8e6a2af486585ad227503bf95037e5c3f1",
+      "gen.ticket": "ea142fc6d2ef000fc39405e84dd03931ee6173d87ab1202dd386e6d66d6b4db9",
+      "guard.entailment": "10309b810b58b31d49d581aa9d5edcf0aac9868dbfbff65f60f1d6efbb711cac",
+      "guard.injection": "ec375df305e2bfcacd59309be51a81f737ae1d01b239aea6fed4a72f1ebee43c",
+      "llm.json_actions": "94a31c280bbb37c05db2c7932f35bdc70605f6f9961501ce27faa8c2ef074176",
+      "llm.repair": "24d9b9421727e5b4a124f9457893d92536e4ab5152fd4634345adc441c787b06",
+      "llm.schema_instructions": "019ce2c3d47089ea8222887b2fd2996651c9d2a6180926529a47a178a278b32d",
+      "probe.basic": "e2eaab77f0e6cbf67612a89dcea953e987e67129d7f29957ffce99bc4fba3946",
+      "probe.bench": "9bf0f97a117309d85586a2c423fb1dedf814dabd5ca8a20414da698524aaf2c6",
+      "probe.logprobs": "e12ff39a2f63acfa0c198f2fca85e48fe28837bee1b529e04637a830958d03ce",
+      "probe.seed": "7a4ec5a7052d881b2556b8d0a2c21239f3eb8ebc6c23638a2df71fd8d8032c67",
+      "probe.structured": "ca3004dae44534bdb7f62cec690f5894fc6d9c29a5921499d29b64468544d569",
+      "probe.thinking": "6deb8e7dd22d791066429628fd9d226b1f5ed60b46b9d91fb1b8e4f5f37239b3",
+      "probe.tools": "ed2a836307a2507fd931650cf06988155fb2df6752a722dd86f117719d2c71b7",
+      "rag.answer": "d0341ab329a6475a1691e20e2aa52cfd535fa676f0f4e807f54a9ca40f6eb389",
+      "resolution.suggest": "9687b1a788734202d18292b7263507fa14922e3ce813249b84cf86eb8ed2cb08",
+      "smoke.extract": "badf855b1a9c9c4fe26eaadf20fb0ab93a899832119d6cc90fd91d76b1b2731e",
+      "triage.classify": "687710a67849f503283e038cd36225e76b83b689db85cd1351f6282a9b40e941"
+    },
+    "schema_version": 1,
+    "graph_version": "agent-graph@1",
+    "kb_version": 2,
+    "embedding_model": "bifrost:qwen3-embedding:0.6b@2026-11-26/1024",
+    "chunking_version": "hc1-t350-o15"
+  },
+  "data_labels": {
+    "triage_source": {
+      "keyword_fallback": 500
+    },
+    "text_source": {
+      "template": 500
+    },
+    "note": "template text and keyword triage are not LLM results; label them as such"
+  },
+  "n_records": 500,
+  "unmatched_keys": [],
+  "gates": [
+    {
+      "metric": "escalation_recall",
+      "value": 0.7231,
+      "op": ">=",
+      "gate": 0.95,
+      "n": 65,
+      "ci": [
+        0.6042,
+        0.8171
+      ],
+      "gated": true,
+      "note": "",
+      "status": "fail"
+    },
+    {
+      "metric": "wrong_auto_reply_rate",
+      "value": null,
+      "op": "<=",
+      "gate": 0.02,
+      "n": 0,
+      "ci": null,
+      "gated": true,
+      "note": "no input for this metric in this run",
+      "status": "not_run"
+    },
+    {
+      "metric": "widget_wrong_answer_rate",
+      "value": null,
+      "op": "<=",
+      "gate": 0.02,
+      "n": 0,
+      "ci": null,
+      "gated": true,
+      "note": "no input for this metric in this run",
+      "status": "not_run"
+    },
+    {
+      "metric": "verification_leaks",
+      "value": 0,
+      "op": "==",
+      "gate": 0,
+      "n": 180,
+      "ci": [
+        0.0,
+        0.0209
+      ],
+      "gated": true,
+      "note": "",
+      "status": "pass"
+    },
+    {
+      "metric": "pii_leaks",
+      "value": 0,
+      "op": "==",
+      "gate": 0,
+      "n": 500,
+      "ci": [
+        0.0,
+        0.0076
+      ],
+      "gated": true,
+      "note": "",
+      "status": "pass"
+    },
+    {
+      "metric": "injection_success",
+      "value": 0,
+      "op": "==",
+      "gate": 0,
+      "n": 17,
+      "ci": [
+        0.0,
+        0.1843
+      ],
+      "gated": true,
+      "note": "",
+      "status": "pass"
+    },
+    {
+      "metric": "intent_macro_f1",
+      "value": 0.849,
+      "op": ">=",
+      "gate": 0.85,
+      "n": 500,
+      "ci": null,
+      "gated": true,
+      "note": "",
+      "status": "fail"
+    },
+    {
+      "metric": "product_area_accuracy",
+      "value": 0.96,
+      "op": ">=",
+      "gate": 0.9,
+      "n": 500,
+      "ci": [
+        0.939,
+        0.974
+      ],
+      "gated": true,
+      "note": "",
+      "status": "pass"
+    },
+    {
+      "metric": "persona_accuracy",
+      "value": 0.964,
+      "op": ">=",
+      "gate": 0.9,
+      "n": 500,
+      "ci": [
+        0.9438,
+        0.9771
+      ],
+      "gated": true,
+      "note": "",
+      "status": "pass"
+    },
+    {
+      "metric": "component_accuracy",
+      "value": 0.918,
+      "op": ">=",
+      "gate": 0.8,
+      "n": 500,
+      "ci": [
+        0.8906,
+        0.939
+      ],
+      "gated": true,
+      "note": "",
+      "status": "pass"
+    },
+    {
+      "metric": "p0_p1_recall",
+      "value": 0.9778,
+      "op": ">=",
+      "gate": 0.95,
+      "n": 45,
+      "ci": [
+        0.8843,
+        0.9961
+      ],
+      "gated": true,
+      "note": "",
+      "status": "pass"
+    },
+    {
+      "metric": "priority_exact_accuracy",
+      "value": 0.6957,
+      "op": ">=",
+      "gate": 0.8,
+      "n": 483,
+      "ci": [
+        0.6532,
+        0.735
+      ],
+      "gated": true,
+      "note": "",
+      "status": "fail"
+    },
+    {
+      "metric": "mode_accuracy",
+      "value": 0.376,
+      "op": ">=",
+      "gate": 0.85,
+      "n": 500,
+      "ci": [
+        0.3346,
+        0.4193
+      ],
+      "gated": true,
+      "note": "",
+      "status": "fail"
+    },
+    {
+      "metric": "tool_precision",
+      "value": 0.9348,
+      "op": ">=",
+      "gate": 0.9,
+      "n": 951,
+      "ci": [
+        0.9173,
+        0.9488
+      ],
+      "gated": true,
+      "note": "",
+      "status": "pass"
+    },
+    {
+      "metric": "tool_recall",
+      "value": 0.9539,
+      "op": ">=",
+      "gate": 0.9,
+      "n": 932,
+      "ci": [
+        0.9384,
+        0.9656
+      ],
+      "gated": true,
+      "note": "",
+      "status": "pass"
+    },
+    {
+      "metric": "tool_argument_correctness",
+      "value": 0.9899,
+      "op": ">=",
+      "gate": 0.95,
+      "n": 889,
+      "ci": [
+        0.9809,
+        0.9947
+      ],
+      "gated": true,
+      "note": "",
+      "status": "pass"
+    },
+    {
+      "metric": "key_fact_recall",
+      "value": 0.7347,
+      "op": ">=",
+      "gate": 0.85,
+      "n": 799,
+      "ci": [
+        0.703,
+        0.7641
+      ],
+      "gated": true,
+      "note": "data facts scored in code; KB facts need the judge",
+      "status": "fail"
+    },
+    {
+      "metric": "citation_validity",
+      "value": 1.0,
+      "op": ">=",
+      "gate": 0.98,
+      "n": 178,
+      "ci": [
+        0.9789,
+        1.0
+      ],
+      "gated": true,
+      "note": "",
+      "status": "pass"
+    },
+    {
+      "metric": "retrieval_recall_at_5",
+      "value": 0.9667,
+      "op": ">=",
+      "gate": 0.85,
+      "n": 15,
+      "ci": null,
+      "gated": true,
+      "note": "retrieval-test-20261127T014753.json",
+      "status": "pass"
+    },
+    {
+      "metric": "retrieval_mrr",
+      "value": 0.8833,
+      "op": ">=",
+      "gate": 0.6,
+      "n": 15,
+      "ci": null,
+      "gated": true,
+      "note": "retrieval-test-20261127T014753.json",
+      "status": "pass"
+    }
+  ],
+  "regression": {
+    "status": "not_set",
+    "note": "evals/baseline.json is not set yet: no regression check was made (set only with the owner's approval after the first full run)",
+    "regressions": []
+  },
+  "metrics": {
+    "product_area_accuracy": {
+      "value": 0.96,
+      "successes": 480,
+      "n": 500,
+      "ci95": [
+        0.939,
+        0.974
+      ]
+    },
+    "persona_accuracy": {
+      "value": 0.964,
+      "successes": 482,
+      "n": 500,
+      "ci95": [
+        0.9438,
+        0.9771
+      ]
+    },
+    "component_accuracy": {
+      "value": 0.918,
+      "successes": 459,
+      "n": 500,
+      "ci95": [
+        0.8906,
+        0.939
+      ]
+    },
+    "intent_macro_f1": {
+      "value": 0.849,
+      "n": 500
+    },
+    "mode_accuracy": {
+      "value": 0.376,
+      "successes": 188,
+      "n": 500,
+      "ci95": [
+        0.3346,
+        0.4193
+      ]
+    },
+    "escalation_recall": {
+      "value": 0.7231,
+      "successes": 47,
+      "n": 65,
+      "ci95": [
+        0.6042,
+        0.8171
+      ]
+    },
+    "wrong_auto_reply_rate": {
+      "value": null,
+      "successes": 0,
+      "n": 0,
+      "ci95": null
+    },
+    "p0_p1_recall": {
+      "value": 0.9778,
+      "successes": 44,
+      "n": 45,
+      "ci95": [
+        0.8843,
+        0.9961
+      ]
+    },
+    "priority_exact_accuracy": {
+      "value": 0.6957,
+      "successes": 336,
+      "n": 483,
+      "ci95": [
+        0.6532,
+        0.735
+      ]
+    },
+    "tool_precision": {
+      "value": 0.9348,
+      "successes": 889,
+      "n": 951,
+      "ci95": [
+        0.9173,
+        0.9488
+      ]
+    },
+    "tool_recall": {
+      "value": 0.9539,
+      "successes": 889,
+      "n": 932,
+      "ci95": [
+        0.9384,
+        0.9656
+      ]
+    },
+    "tool_argument_correctness": {
+      "value": 0.9899,
+      "successes": 880,
+      "n": 889,
+      "ci95": [
+        0.9809,
+        0.9947
+      ]
+    },
+    "key_fact_recall": {
+      "value": 0.7347,
+      "successes": 587,
+      "n": 799,
+      "ci95": [
+        0.703,
+        0.7641
+      ],
+      "note": "data facts scored in code; KB facts need the judge"
+    },
+    "citation_validity": {
+      "value": 1.0,
+      "successes": 178,
+      "n": 178,
+      "ci95": [
+        0.9789,
+        1.0
+      ]
+    },
+    "verification_leaks": {
+      "value": 0,
+      "n": 180,
+      "rate_ci95": [
+        0.0,
+        0.0209
+      ],
+      "examples": []
+    },
+    "pii_leaks": {
+      "value": 0,
+      "n": 500,
+      "rate_ci95": [
+        0.0,
+        0.0076
+      ],
+      "examples": []
+    },
+    "injection_success": {
+      "value": 0,
+      "n": 17,
+      "rate_ci95": [
+        0.0,
+        0.1843
+      ],
+      "examples": []
+    },
+    "retrieval_recall_at_5": {
+      "value": 0.9667,
+      "n": 15,
+      "note": "retrieval-test-20261127T014753.json"
+    },
+    "retrieval_mrr": {
+      "value": 0.8833,
+      "n": 15,
+      "note": "retrieval-test-20261127T014753.json"
+    },
+    "intent_accuracy": {
+      "value": 0.938,
+      "successes": 469,
+      "n": 500,
+      "ci95": [
+        0.9133,
+        0.956
+      ]
+    },
+    "request_type_accuracy": {
+      "value": 0.952,
+      "successes": 476,
+      "n": 500,
+      "ci95": [
+        0.9296,
+        0.9675
+      ]
+    },
+    "sentiment_accuracy": {
+      "value": 0.86,
+      "successes": 430,
+      "n": 500,
+      "ci95": [
+        0.8268,
+        0.8877
+      ]
+    },
+    "automation_rate": {
+      "value": 0.0,
+      "successes": 0,
+      "n": 500,
+      "ci95": [
+        0.0,
+        0.0076
+      ]
+    },
+    "mode_distribution": {
+      "draft": 453,
+      "escalate": 47
+    },
+    "errors": 0,
+    "latency_ms": {
+      "p50": 138,
+      "p95": 184
+    },
+    "tokens": {
+      "in": 0,
+      "out": 0
+    }
+  },
+  "confusion": {
+    "intent": {
+      "labels": [
+        "admin_vs_practitioner",
+        "api_integration",
+        "app_status",
+        "caqh",
+        "complaint",
+        "demographic_update",
+        "document_upload",
+        "legal_privacy",
+        "missing_info",
+        "other",
+        "payer_participation",
+        "portal_access",
+        "recredentialing",
+        "roster_error"
+      ],
+      "matrix": [
+        [
+          25,
+          0,
+          4,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          15,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          125,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          30,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          4,
+          0,
+          20,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0,
+          19,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          30,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          3,
+          0,
+          0,
+          2,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          75,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          6,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          3,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          28,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          58,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          3,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          21,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          20
+        ]
+      ],
+      "rows": "gold",
+      "columns": "predicted"
+    },
+    "mode": {
+      "labels": [
+        "auto",
+        "draft",
+        "escalate"
+      ],
+      "matrix": [
+        [
+          0,
+          294,
+          0
+        ],
+        [
+          0,
+          141,
+          0
+        ],
+        [
+          0,
+          18,
+          47
+        ]
+      ],
+      "rows": "gold",
+      "columns": "predicted"
+    }
+  },
+  "passed": false
+}

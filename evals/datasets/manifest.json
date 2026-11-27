@@ -1,0 +1,23 @@
+{
+  "retrieval.jsonl": {
+    "sha256": "40a2978b465c720610fd6c081f36139a0d8ef0f5a1440ae051fd6b2fc87d6a0b",
+    "questions": 40,
+    "splits": {
+      "dev": 20,
+      "test": 20
+    },
+    "reviewed_by_owner": "2026-11-27",
+    "test_runs": [
+      {
+        "report": "evals/reports/retrieval-test-20261127T014753.json",
+        "note": "single final run after dev tuning"
+      }
+    ],
+    "rule": "tune on dev only; the test split is frozen (changing it needs a new version and owner review)"
+  },
+  "retrieval_fixtures.jsonl": {
+    "sha256": "768435402e7b6b09501eda7e8b11c70ff33f638eddc6bcfa3c8be020519db224",
+    "cases": 8,
+    "documents": "evals/kb_fixtures/ (eval_fixture source, indexed only into the eval_fixtures generation)"
+  }
+}

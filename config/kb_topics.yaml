@@ -1,0 +1,40 @@
+# Ticket KB topic -> the documents that answer it (canonical refs from kb_documents).
+# Used for ticket gold labels (`gold_kb_urls`), `missing_items.kb_url`, and the KB-gap report
+# (a topic with no active, approved document is a gap). Reviewed with the Phase 2 KB (2026-11-27).
+version: 1
+topics:
+  application_statuses: [kb_authored/application_statuses.md]
+  missing_information: [kb_authored/missing_information.md, kb_authored/licenses_dea_boards.md]
+  malpractice_coi: [kb_authored/malpractice_coi.md]
+  caqh_attestation: [kb_authored/caqh_profile.md]
+  caqh_id: [kb_authored/caqh_profile.md]
+  caqh_sync: [kb_authored/caqh_profile.md]
+  caqh_authorization: [kb_authored/caqh_profile.md]
+  upload_limits: [kb_authored/document_uploads.md]
+  file_types: [kb_authored/document_uploads.md]
+  document_replace: [kb_authored/document_uploads.md]
+  attestation_signing: [kb_authored/signed_attestation.md]
+  work_history_gap: [kb_authored/work_history_gaps.md]
+  license_renewal: [kb_authored/licenses_dea_boards.md]
+  account_signup: [kb_authored/portal_access.md]
+  portal_invitations: [kb_authored/portal_access.md]
+  verification_email: [kb_authored/portal_access.md]
+  password_reset:
+    - kb_authored/portal_access.md
+    - https://knowledgebase.certifyos.com/user-settings
+  account_linking: [kb_authored/portal_access.md, kb_authored/admins_and_practitioners.md]
+  admin_permissions:
+    - kb_authored/admins_and_practitioners.md
+    - https://knowledgebase.certifyos.com/org-admin-overview
+  payer_participation: [kb_authored/plan_participation.md]
+  effective_dates: [kb_authored/plan_participation.md]
+  recredentialing_cycle: [kb_authored/recredentialing.md]
+  demographic_changes: [kb_authored/demographic_changes.md]
+  name_change: [kb_authored/demographic_changes.md]
+  roster_format: [kb_authored/roster_uploads.md]
+  roster_validation: [kb_authored/roster_uploads.md]
+  api_authentication: [kb_authored/api_integration.md]
+  webhooks: [kb_authored/api_integration.md]
+  api_rate_limits: [kb_authored/api_integration.md]
+  monitoring_alerts: [kb_authored/api_integration.md]
+  privacy_requests: [kb_authored/privacy_and_support.md]

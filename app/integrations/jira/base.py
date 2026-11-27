@@ -31,10 +31,13 @@ class JiraClient(Protocol):
 
     def find_by_label(self, project_key: str, label: str) -> list[JiraIssueRef]: ...
 
+    def update_issue(self, key: str, issue: NewIssue) -> JiraIssueRef: ...
+
 
 class FakeJiraClient:
     def __init__(self) -> None:
         self.created: list[NewIssue] = []
+        self.updated: list[tuple[str, NewIssue]] = []
         self._refs: dict[str, tuple[NewIssue, JiraIssueRef]] = {}
         self._ids = itertools.count(1)
 
@@ -50,3 +53,11 @@ class FakeJiraClient:
             for issue, ref in self._refs.values()
             if issue.project_key == project_key and label in issue.labels
         ]
+
+    def update_issue(self, key: str, issue: NewIssue) -> JiraIssueRef:
+        if key not in self._refs:
+            raise KeyError(key)
+        ref = JiraIssueRef(key=key, summary=issue.summary, status=self._refs[key][1].status)
+        self._refs[key] = (issue, ref)
+        self.updated.append((key, issue))
+        return ref

@@ -5,8 +5,10 @@
   retries, then `LLMOutputInvalid` (fail closed).
 - `tool_step()`: native tool calling -> a JSON action protocol
   `{"action": "<tool>" | "final", "args": {...}}`, one action per step, same repair rule.
-- Thinking is off by default (only the reasoning role honors REASONING_THINKING), through
-  `chat_template_kwargs` or `/no_think` per the probe; `<think>` blocks are stripped, never stored.
+- Thinking is turned off by default (only the reasoning role honors REASONING_THINKING) with
+  whichever control the probe found working: `chat_template_kwargs` or `/no_think`. Where neither
+  works (qwen3-14b on the current gateway, ADR-006), the model still reasons; its reasoning is
+  stripped and never stored, and its tokens count toward the budget.
 - Temperature 0 for triage/judge/reasoning, 0.8 + seed for the generator. `seed` and `logprobs`
   are sent only where the probe found them supported.
 - One `llm_calls` row per logical call.
@@ -26,10 +28,11 @@ import re
 import threading
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
+from app.cache.keys import exact_key
 from app.core.prompts import Prompt, load_prompt
 from app.integrations.llm.budget import BudgetScope
 from app.integrations.llm.capabilities import (
@@ -52,6 +55,9 @@ from app.integrations.llm.records import CallRecorder, CallStatus, LLMCallRecord
 from app.integrations.llm.roles import ModelRef, Role, RoleMap
 from app.integrations.llm.transport import CallStats, GuardedTransport
 from app.tracing.base import RunHandle, Tracer
+
+if TYPE_CHECKING:
+    from app.cache.exact import ExactCacheProtocol
 
 log = logging.getLogger(__name__)
 
@@ -130,6 +136,26 @@ def _schema_name(model: type[BaseModel]) -> str:
     return re.sub(r"[^a-zA-Z0-9_-]", "_", model.__name__)[:64] or "output"
 
 
+def decoding_schema(model: type[BaseModel]) -> dict[str, Any]:
+    """The output model's JSON schema with every *top-level* property required.
+
+    Pydantic leaves fields with defaults out of `required`, and guided decoding treats those as
+    optional: on 2026-11-27 qwen3-14b returned `{"abstain": false, "clarifying_question": null}`
+    for every RAG question, omitting `answer`, which validated and read as an abstention.
+    Requiring the root's keys makes the model state each top-level field explicitly.
+
+    Nested objects keep Pydantic's own `required`: forcing every nested key made gemma3-12b loop
+    on whitespace inside `referenced_ids` (the grammar allowed only whitespace or a comma where
+    the model wanted to close the object) until max_tokens, on 3/3 tickets tried; root-only
+    passed 3/3. Pydantic still validates the full result against the model.
+    """
+    schema = model.model_json_schema()
+    props = schema.get("properties")
+    if isinstance(props, dict) and props:
+        schema["required"] = list(props)
+    return schema
+
+
 class LLMClient:
     def __init__(
         self,
@@ -140,8 +166,11 @@ class LLMClient:
         *,
         reasoning_thinking: bool = False,
         tracer: Tracer | None = None,
+        cache: ExactCacheProtocol | None = None,
     ) -> None:
         self.transport = transport
+        # Optional exact cache (SPEC §15); off unless a caller passes one.
+        self.cache = cache
         self.roles = roles
         self.capabilities = capabilities
         self.recorder = recorder
@@ -171,11 +200,32 @@ class LLMClient:
         ref = self._resolve(role, model)
         caps = self.capabilities.get(ref.model)
         mode = self._start_structured_mode(ref.model, caps)
-        schema = output_model.model_json_schema()
+        schema = decoding_schema(output_model)
         conversation = self._as_messages(user)
         stats = CallStats()
         repairs = 0
         response: ChatResponse | None = None
+        cache_key: str | None = None
+        if self.cache is not None and self.cache.accepts(role) and not logprobs:
+            cache_key = exact_key(
+                provider=ref.provider,
+                model=ref.model,
+                prompt_tag=prompt.tag,
+                prompt_hash=prompt.content_hash,
+                schema=schema,
+                messages=conversation,
+                params={"max_tokens": max_tokens, "seed": seed, "t": self._temperature(role)},
+            )
+            hit = self.cache.get(cache_key)
+            if hit is not None:
+                try:
+                    cached_value = output_model.model_validate(hit["value"])
+                except (ValidationError, KeyError, TypeError):
+                    cached_value = None
+                if cached_value is not None:
+                    return StructuredResult(
+                        value=cached_value, mode=mode, meta=self._meta(ref, caps, stats, 0)
+                    )
 
         while True:
             request = ChatRequest(
@@ -225,6 +275,12 @@ class LLMClient:
                 ) from None
 
             self._record(role, ref, prompt, budget, stats, run, mode, None, "ok")
+            if cache_key is not None and self.cache is not None:
+                self.cache.put(
+                    cache_key,
+                    {"value": value.model_dump(mode="json")},
+                    tokens=stats.tokens_in + stats.tokens_out,
+                )
             return StructuredResult(
                 value=value,
                 mode=mode,

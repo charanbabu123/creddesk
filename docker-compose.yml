@@ -1,4 +1,37 @@
-# Local stack. Phase 0 runs Postgres only; migrate/api/worker/tunnel arrive in Phase 7 (SPEC §26).
+# Local stack (SPEC §26, ADR-001: local only, no cloud resources).
+#
+#   docker compose up -d                              # Postgres only (development with uv)
+#   docker compose --profile tunnel up -d --build     # full stack + JSM webhook tunnel
+#   docker compose up -d --build api worker           # full stack without the tunnel
+#
+# Secrets come from .env (gitignored) through env_file at runtime; nothing is baked into the image.
+# Every published port binds to loopback. The tunnel publishes no port: ngrok forwards the static
+# domain to api:8000, and the API's tunnel guard answers only POST /webhooks/jsm and GET /health
+# on that host.
+
+x-app: &app
+  build:
+    context: .
+  image: creddesk:local
+  env_file: [.env]
+  environment:
+    # Inside the compose network Postgres is "postgres", not localhost.
+    DATABASE_URL: postgresql+psycopg://creddesk:creddesk@postgres:5432/creddesk
+    # The KB index is vector(1024) and only the gateway embedder (qwen3-embedding 0.6B) produces
+    # it (ADR-007), so api and worker always use it, whatever a local .env says. An embeddings
+    # outage still degrades retrieval to keyword-only (app/kb/health.py).
+    EMBEDDINGS_PROVIDER: bifrost
+  init: true # tini as PID 1: forwards SIGTERM so uvicorn and the worker stop gracefully
+  user: "10001:10001"
+  read_only: true
+  tmpfs:
+    - /tmp
+  security_opt:
+    - no-new-privileges:true
+  cap_drop: [ALL]
+  volumes:
+    - ./data:/app/data
+
 services:
   postgres:
     # pgvector on Postgres 16 (Debian bookworm). Pinned tag:
@@ -20,6 +53,78 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+    restart: unless-stopped
+
+  migrate:
+    <<: *app
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  api:
+    <<: *app
+    command:
+      - uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --proxy-headers
+      - --forwarded-allow-ips
+      - "*"
+      - --no-server-header
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "docker/healthcheck.py", "api"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+    restart: unless-stopped
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "app.queue.worker"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "docker/healthcheck.py", "worker"]
+      interval: 30s
+      timeout: 10s
+      start_period: 20s
+      retries: 3
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  tunnel:
+    # Pinned tag (checked with `docker manifest inspect` on 2026-11-27).
+    image: ngrok/ngrok:3.30.0-alpine
+    profiles: [tunnel]
+    command: ["http", "--url=${NGROK_DOMAIN:-}", "api:8000"]
+    # Only the authtoken reaches this container, not the rest of .env.
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
+    depends_on:
+      api:
+        condition: service_healthy
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
     restart: unless-stopped
 
 volumes:

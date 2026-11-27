@@ -1,0 +1,32 @@
+# Written by `uv run python -m app.integrations.embeddings.probe`. Re-run it when the
+# gateway or the embedding model changes. A changed canary means the model changed under
+# the same name: rebuild the KB as a new index generation (docs/RAG_OPERATIONS.md).
+probed_at: 2026-11-26 17:31 UTC
+provider: bifrost
+model: qwen3-embedding:0.6b
+revision: '2026-11-26'
+dimension: 1024
+normalized: true
+batch_input: true
+encoding_format: float
+query_instruction: Given a web search query, retrieve relevant passages that answer
+  the query
+canary:
+  text: This is a test sentence to verify the embedding model.
+  head:
+  - -0.027891
+  - 0.008466
+  - -0.009847
+  - -0.053356
+  - -0.051871
+  - 0.049287
+  - -0.009609
+  - -0.009471
+  - -0.025279
+  - 0.033317
+  - -0.012024
+  - -0.061228
+  - 0.029209
+  - -0.010016
+  - -0.04557
+  - 0.094977
