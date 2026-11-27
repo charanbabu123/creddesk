@@ -104,7 +104,9 @@ def test_content_change_without_version_bump_fails_the_lock(tmp_path: Path) -> N
     assert update_lock(schema_file, lock_file)  # refuses
 
     text = schema_file.read_text(encoding="utf-8")
-    schema_file.write_text(text.replace("schema_version: 1", "schema_version: 2"), encoding="utf-8")
+    current = parse_schema(text).schema_version
+    bumped = text.replace(f"schema_version: {current}", f"schema_version: {current + 1}")
+    schema_file.write_text(bumped, encoding="utf-8")
     assert lock_problems(schema_file, lock_file) == [
         "config/schema.lock.json is stale (run --update-lock)"
     ]

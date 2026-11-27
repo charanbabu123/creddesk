@@ -70,8 +70,9 @@ dashboard, Dockerfile + compose, smoke test, docs. ADR-009, ADR-010.
 - Live JSM: the `.env` token is a person's account (writes now refused in code); custom fields
   need a Jira admin's `bootstrap --apply`; `JSM_SERVICE_DESK_ID` lookup 403 (account isn't an
   agent); tunnel not started.
-- `.env` still says `EMBEDDINGS_PROVIDER=fastembed` (editing `.env` was declined); containers
-  override it to `bifrost`; local `uv run` commands need it changed or set per command.
+- 2026-11-27: owner rotated `BIFROST_API_KEY` and set `EMBEDDINGS_PROVIDER=bifrost`. New key
+  re-verified: probe unchanged, embeddings canary matches, smoke 8/8, all 7 listed models answer.
+  `AUTO_REPLY_ENABLED` in `.env` must be a bare `false` (an inline note breaks settings loading).
 
 **Next:** gateway owner's OK → `evals.run --suite full --run --confirm-batch` →
 `evals.tco --confirm-batch --reuse bifrost:gemma3-12b=<full-suite records>` →

@@ -2,7 +2,7 @@
 # A field exists only if it drives routing, an SLA, analytics or product feedback.
 # Changing anything in this file bumps `schema_version`, updates config/schema.lock.json
 # (`uv run python -m app.agent.schemas --update-lock`) and requires a fast eval run.
-schema_version: 1
+schema_version: 2
 
 fields:
   request_type:
@@ -33,21 +33,21 @@ fields:
     jsm: custom select
     values:
       credentialing:
-        definition: Credentialing applications, primary-source verification and committee review.
+        definition: Credentialing applications as a whole, including overall application status, required documents and missing information, primary-source verification and committee review. Not status with one specific health plan (payer_enrollment) and not portal problems (portal).
       licensing:
         definition: State licenses, including applications, renewals and license verification.
       monitoring:
         definition: Ongoing monitoring of sanctions, exclusions and expirations, and its alerts.
       payer_enrollment:
-        definition: Enrollment and participation with specific health plans.
+        definition: Enrollment and participation with specific health plans, including approval or status with a named plan, when a provider can start seeing a plan's patients, and why status differs between plans.
       provider_data:
-        definition: Provider demographic and practice data such as addresses, contacts and specialties.
+        definition: Provider demographic and practice data such as addresses, contacts and specialties. Not linking accounts or emails used to sign in (portal).
       roster:
         definition: Client roster files, including submission, validation and loading.
       platform_api:
         definition: The platform API and webhooks that client engineers integrate with.
       portal:
-        definition: The provider portal itself, including accounts, sign-in, navigation and uploads.
+        definition: The provider portal itself, including accounts, sign-in, linking office and practitioner accounts, buttons or pages that don't work, and uploads that fail or disappear. Use it for broken or confusing portal behavior even while filling in an application.
 
   intent:
     number: 3
@@ -170,11 +170,11 @@ fields:
     jsm: custom select
     values:
       application_form:
-        definition: The credentialing application form and its sections.
+        definition: Filling in and submitting the credentialing application form and its sections, not the documents attached to it.
       status_tracking:
         definition: Application and per-plan status pages and status history.
       document_upload:
-        definition: Uploading and reviewing supporting documents.
+        definition: Supporting documents, including uploading them, uploads that fail or disappear, documents sent but still shown as missing, and documents rejected as unacceptable.
       sign_in:
         definition: Accounts, invitations, verification emails, passwords and sign-in.
       caqh_sync:
@@ -188,7 +188,7 @@ fields:
       notifications:
         definition: Emails and in-portal notices sent to providers and clients.
       other:
-        definition: None of the above.
+        definition: None of the above, or too vague to tell.
 
   root_cause:
     number: 9

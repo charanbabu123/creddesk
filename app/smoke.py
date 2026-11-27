@@ -1,12 +1,14 @@
 """Smoke test against a running local stack (SPEC §26):
 
-    uv run python -m app.smoke --base-url http://localhost:8000 [--webhook] [--no-widget]
+    uv run python -m app.smoke --base-url http://localhost:8000 [--webhook] [--no-widget] [--public]
 
 Checks health, admin-key enforcement, KB retrieval with citations, every dashboard metrics page,
 webhook signature enforcement, one widget conversation ending in an escalation, and the tunnel
-path allowlist. Prints a PASS/FAIL table and exits 1 on any failure. It never prints secrets: the
-admin key, webhook secret and tunnel domain are read from the environment or `.env` and only used
-in request headers.
+path allowlist. `--public` also checks the deployed HTTPS endpoint over the internet
+(https://NGROK_DOMAIN): health with HSTS, HEAD for uptime probes, HTTP redirected to HTTPS, every
+other path a bare 404, and unsigned webhooks refused. Prints a PASS/FAIL table and exits 1 on any
+failure. It never prints secrets: the admin key, webhook secret and tunnel domain are read from
+the environment or `.env` and only used in request headers.
 """
 
 from __future__ import annotations
@@ -47,6 +49,7 @@ class SmokeConfig:
     widget: bool = True
     escalate: bool = True
     timeout_s: float = 60.0
+    public: bool = False
 
 
 def parse_sse(lines: Iterator[str]) -> Iterator[tuple[str, dict[str, Any]]]:
@@ -81,6 +84,7 @@ class Smoke:
     config: SmokeConfig
     client: httpx.Client
     results: list[Result] = field(default_factory=list)
+    public_transport: httpx.BaseTransport | None = None
 
     def check(self, name: str, fn: Callable[[], str]) -> None:
         try:
@@ -269,6 +273,38 @@ class Smoke:
         _expect(admin.status_code == 404, f"/admin on tunnel host gave {admin.status_code}")
         return "only /health and POST /webhooks/jsm reachable on the tunnel host"
 
+    def public(self) -> str:
+        if not self.config.public:
+            raise Skip("not requested (--public)")
+        domain = self.config.tunnel_domain
+        if not domain:
+            raise Skip("NGROK_DOMAIN not set")
+        with httpx.Client(
+            base_url=f"https://{domain}",
+            timeout=self.config.timeout_s,
+            transport=self.public_transport,
+        ) as pub:
+            h = pub.get("/health")
+            _expect(h.status_code == 200, f"public /health gave {h.status_code}")
+            _expect(h.json().get("db") == "ok", "public /health reports the database down")
+            _expect("strict-transport-security" in h.headers, "public /health has no HSTS header")
+            head = pub.head("/health")
+            _expect(head.status_code == 200, f"public HEAD /health gave {head.status_code}")
+            for path in ("/dashboard/", "/portal", "/docs", "/admin/ops/status"):
+                r = pub.get(path)
+                _expect(r.status_code == 404, f"public {path} gave {r.status_code}")
+            unsigned = pub.post("/webhooks/jsm", content=b"{}")
+            _expect(
+                unsigned.status_code == 401, f"public unsigned webhook gave {unsigned.status_code}"
+            )
+            plain = pub.get(f"http://{domain}/health", follow_redirects=False)
+            location = plain.headers.get("location", "")
+            _expect(
+                plain.status_code in (301, 302, 307, 308) and location.startswith("https://"),
+                f"plain HTTP gave {plain.status_code} without an https redirect",
+            )
+        return "HTTPS + HSTS, HEAD ok, HTTP->HTTPS, other paths 404, unsigned webhook 401"
+
     def run(self) -> list[Result]:
         self.check("health", self.health)
         self.check("admin key enforced", self.admin_auth)
@@ -278,6 +314,7 @@ class Smoke:
         self.check("webhook signature", self.webhook_signature)
         self.check("widget answer + escalation", self.widget)
         self.check("tunnel path allowlist", self.tunnel)
+        self.check("public https endpoint", self.public)
         return self.results
 
 
@@ -332,6 +369,7 @@ def config_from_env(args: argparse.Namespace) -> SmokeConfig:
         widget=not args.no_widget,
         escalate=not args.no_escalate,
         timeout_s=args.timeout,
+        public=args.public,
     )
 
 
@@ -343,12 +381,15 @@ def main(argv: list[str] | None = None, transport: httpx.BaseTransport | None = 
     parser.add_argument("--no-widget", action="store_true")
     parser.add_argument("--no-escalate", action="store_true", help="skip the widget escalation")
     parser.add_argument("--timeout", type=float, default=120.0)
+    parser.add_argument(
+        "--public", action="store_true", help="also check https://NGROK_DOMAIN over the internet"
+    )
     args = parser.parse_args(argv)
     config = config_from_env(args)
     with httpx.Client(
         base_url=config.base_url, timeout=config.timeout_s, transport=transport
     ) as client:
-        results = Smoke(config, client).run()
+        results = Smoke(config, client, public_transport=transport).run()
     print(render(results))
     return 1 if any(r.ok is False for r in results) else 0
 

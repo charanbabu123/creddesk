@@ -82,6 +82,29 @@ def test_forwarded_host_counts_as_tunnel(client: TestClient) -> None:
     assert client.get("/health", headers=headers).status_code == 200
 
 
+def test_tunnel_responses_carry_hsts_and_localhost_does_not(client: TestClient) -> None:
+    for response in (
+        client.get("/health", headers={"host": DOMAIN}),
+        client.get("/admin/kb/search", headers={"host": DOMAIN}),
+    ):
+        assert response.headers["strict-transport-security"].startswith("max-age=")
+    local = client.get("/health", headers={"host": "localhost:8000"})
+    assert "strict-transport-security" not in local.headers
+
+
+def test_real_health_route_answers_head_through_the_tunnel() -> None:
+    from app.api.health import router
+
+    app = FastAPI()
+    app.state.engine = object()
+    app.include_router(router)
+    install_tunnel_guard(app, Settings(ngrok_domain=DOMAIN))
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr("app.api.health.db_is_up", lambda engine: True)
+        response = TestClient(app).head("/health", headers={"host": DOMAIN})
+    assert response.status_code == 200
+
+
 def test_localhost_reaches_everything(client: TestClient) -> None:
     assert client.get("/admin/kb/search", headers={"host": "localhost:8000"}).status_code == 200
     assert client.get("/webhooks/jsm", headers={"host": "127.0.0.1"}).status_code == 200

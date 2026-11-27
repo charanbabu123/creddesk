@@ -25,6 +25,7 @@ log = logging.getLogger(__name__)
 TUNNEL_ALLOWED: frozenset[tuple[str, str]] = frozenset(
     {("POST", "/webhooks/jsm"), ("GET", "/health"), ("HEAD", "/health")}
 )
+HSTS = "max-age=31536000"
 CORS_ORIGINS: tuple[str, ...] = ("http://localhost:8000", "http://localhost:5173")
 DASHBOARD_PREFIX = "/dashboard"
 
@@ -91,12 +92,16 @@ def install_tunnel_guard(app: FastAPI, settings: Settings) -> None:
 
     @app.middleware("http")
     async def tunnel_guard(request: Request, call_next: Next) -> Response:
-        if is_tunnel_request(request, domain) and not tunnel_allows(
-            request.method, request.url.path
-        ):
+        if not is_tunnel_request(request, domain):
+            return await call_next(request)
+        if not tunnel_allows(request.method, request.url.path):
             # Bare 404: no hint about which paths exist behind the tunnel.
-            return Response(status_code=404)
-        return await call_next(request)
+            response = Response(status_code=404)
+        else:
+            response = await call_next(request)
+        # The public host is HTTPS-only (TLS ends at the tunnel edge).
+        response.headers.setdefault("Strict-Transport-Security", HSTS)
+        return response
 
 
 def install_security_headers(app: FastAPI) -> None:

@@ -117,7 +117,51 @@ def run(
 
 def test_all_checks_pass_on_a_healthy_stack() -> None:
     results = run(fake_stack())
+    assert results.pop("public https endpoint") is None  # opt-in (--public)
     assert all(results.values()), results
+
+
+def public_edge(
+    *, hsts: bool = True, redirect: bool = True, open_paths: bool = False
+) -> Callable[[httpx.Request], httpx.Response]:
+    """The deployed HTTPS edge: TLS at the tunnel, the API's guard behind it."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == DOMAIN and request.url.scheme == "http":
+            if redirect:
+                return httpx.Response(307, headers={"location": f"https://{DOMAIN}/health"})
+            return httpx.Response(200, json={"status": "ok", "db": "ok"})
+        headers = {"strict-transport-security": "max-age=31536000"} if hsts else {}
+        path, method = request.url.path, request.method
+        if (method, path) in {("GET", "/health"), ("HEAD", "/health")}:
+            return httpx.Response(200, json={"status": "ok", "db": "ok"}, headers=headers)
+        if (method, path) == ("POST", "/webhooks/jsm"):
+            return httpx.Response(401, json={"status": "invalid_signature"}, headers=headers)
+        if open_paths:
+            return httpx.Response(200, text="<html></html>", headers=headers)
+        return httpx.Response(404, headers=headers)
+
+    return handler
+
+
+def run_public(edge: Callable[[httpx.Request], httpx.Response]) -> bool | None:
+    config = SmokeConfig(base_url="http://localhost:8000", tunnel_domain=DOMAIN, public=True)
+    transport = httpx.MockTransport(edge)
+    with httpx.Client(base_url=config.base_url, transport=transport) as client:
+        smoke_run = Smoke(config, client, public_transport=transport)
+        smoke_run.check("public", smoke_run.public)
+    return smoke_run.results[0].ok
+
+
+def test_public_endpoint_passes_on_a_hardened_edge() -> None:
+    assert run_public(public_edge()) is True
+
+
+@pytest.mark.parametrize(
+    "edge", [{"hsts": False}, {"redirect": False}, {"open_paths": True}], ids=str
+)
+def test_public_endpoint_fails_when_hardening_is_missing(edge: dict[str, bool]) -> None:
+    assert run_public(public_edge(**edge)) is False
 
 
 def test_internal_chunk_for_practitioner_fails() -> None:

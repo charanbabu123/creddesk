@@ -74,9 +74,12 @@ services:
       - 0.0.0.0
       - --port
       - "8000"
+      # Trust X-Forwarded-For only from private (compose network) peers such as the ngrok
+      # container, so the client address is the first public hop from the right. "*" would
+      # take the leftmost entry, which any caller can set to dodge the per-client rate limit.
       - --proxy-headers
       - --forwarded-allow-ips
-      - "*"
+      - "127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
       - --no-server-header
     ports:
       - "127.0.0.1:8000:8000"
@@ -114,7 +117,13 @@ services:
     # Pinned tag (checked with `docker manifest inspect` on 2026-11-27).
     image: ngrok/ngrok:3.30.0-alpine
     profiles: [tunnel]
-    command: ["http", "--url=${NGROK_DOMAIN:-}", "api:8000"]
+    # The image's entrypoint writes config into /var/lib/ngrok, which a read-only root can't do.
+    # Write one config (authtoken from the environment, never on the command line) to a tmpfs and
+    # run ngrok directly. The request inspector binds to the container's loopback only, so webhook
+    # bodies aren't browsable from the compose network (the image default is 0.0.0.0:4040).
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - 'umask 077 && printf "version: 3\nagent:\n  authtoken: %s\n  web_addr: 127.0.0.1:4040\n" "$$NGROK_AUTHTOKEN" > /tmp/ngrok/ngrok.yml && exec ngrok --config=/tmp/ngrok/ngrok.yml http --url=${NGROK_DOMAIN:-} api:8000'
     # Only the authtoken reaches this container, not the rest of .env.
     environment:
       NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
@@ -122,6 +131,15 @@ services:
       api:
         condition: service_healthy
     read_only: true
+    tmpfs:
+      - /tmp/ngrok:uid=1000,gid=100,mode=0700
+    # Healthy once the agent reports an https public URL (ngrok's local agent API).
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4040/api/tunnels | grep -q '\"public_url\":\"https://'"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]

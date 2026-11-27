@@ -1,7 +1,7 @@
 # Written by `uv run python -m app.integrations.llm.probe`. Re-run it whenever
 # the gateway or the models change. `max_context_override` is set by hand and
 # survives re-runs.
-probed_at: 2026-11-27 04:07 UTC
+probed_at: 2026-11-27 07:40 UTC
 probe_prompts:
 - probe.basic@1
 - probe.bench@1

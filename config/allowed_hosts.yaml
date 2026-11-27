@@ -6,6 +6,10 @@ exact:
   - 127.0.0.1
   - 0.0.0.0
   - "::1"
+  # RFC 1918 private network bases (docker-compose.yml --forwarded-allow-ips CIDRs)
+  - 10.0.0.0
+  - 172.16.0.0
+  - 192.168.0.0
   # the compose Postgres service name (docker-compose.yml DATABASE_URL)
   - postgres
 suffixes:

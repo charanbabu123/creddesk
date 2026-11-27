@@ -7,7 +7,7 @@
 # resolution_code. `situation` is shown to the generator model, so it must not contain schema
 # values or taxonomy words.
 taxonomy_version: 1
-schema_version: 1
+schema_version: 2
 
 targets:
   n_tickets: 800

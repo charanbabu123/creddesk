@@ -314,7 +314,11 @@ def main(argv: list[str] | None = None) -> int:
     from app.core.settings import get_settings
 
     parser = argparse.ArgumentParser(description="Create CredDesk's JSM custom fields (SPEC §10)")
-    parser.add_argument("--apply", action="store_true", help="write to JSM (owner's OK only)")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--apply", action="store_true", help="write to JSM (owner's OK only)")
+    mode.add_argument(
+        "--dry-run", action="store_true", help="read-only plan (the default; explicit form)"
+    )
     parser.add_argument("--offline", action="store_true", help="plan from config, no network")
     parser.add_argument("--screen-ids", default="", help="comma-separated screens to add fields to")
     parser.add_argument("--lookup-service-desk", metavar="PROJECT_KEY", default=None)

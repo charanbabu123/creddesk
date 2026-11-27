@@ -101,11 +101,17 @@ audience filters; trace masking; eval attestation logic.
   action-claim check.
 - Batch replays charged the live daily budget → own batch budget.
 
-**Known low-severity issue:** the API runs uvicorn with `--forwarded-allow-ips "*"`, so the per-IP
-rate-limit key comes from `X-Forwarded-For`, which a client behind the tunnel can set. Only
-`POST /webhooks/jsm` and `GET /health` are reachable through the tunnel, and the webhook requires a
-valid HMAC before any work, so the impact is limited to bypassing the per-IP limit for requests
-that are then rejected cheaply. Fix when hosting for real: trust only the tunnel's address.
+Fixed in the go-live pass (2026-11-27):
+- uvicorn ran with `--forwarded-allow-ips "*"`, which makes it take the *leftmost*
+  `X-Forwarded-For` entry (caller-controlled) as the client, so anyone could rotate it to bypass
+  the per-client webhook rate limit. It now trusts only loopback and RFC 1918 peers (the ngrok
+  container), so the client is the first public hop from the right
+  (`tests/unit/test_compose_config.py`).
+- The tunnel container's read-only root broke ngrok's entrypoint (crash loop). It now writes its
+  config (authtoken from the environment, never argv) to a 0700 tmpfs, and ngrok's request
+  inspector binds to `127.0.0.1:4040` instead of the image default `0.0.0.0:4040`, which would
+  have exposed captured webhook bodies to every container on the compose network.
+- The public host now sends HSTS; `HEAD /health` works for uptime probes.
 
 ## Deployment limitations
 
@@ -125,4 +131,4 @@ that are then rejected cheaply. Fix when hosting for real: trust only the tunnel
    before turning auto replies on.
 3. Grow the held-out injection set with each incident; keep it separate from pattern tuning.
 4. Add gitleaks and an image scan (Trivy or Grype) to CI.
-5. Restrict `--forwarded-allow-ips` to the tunnel container when hosting beyond localhost.
+5. Put an external uptime monitor on `https://NGROK_DOMAIN/health`.
